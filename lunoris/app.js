@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],path=k=>'frames/'+k+'.webp';
 const screens=['menu','hud','journal'];
 let mode='menu',choice=0,tab=0,sel=[0,0,0],empty=false,save=false,day=false,readMode=false;
-function choose(i){if(i===1&&!save)return;choice=i;all('.choices button').forEach((el,j)=>el.classList.toggle('selected',i===j));window.aimAt?.(i)}
+function choose(i){if(i===1&&!save)return;choice=i;all('.choices button').forEach((el,j)=>el.classList.toggle('selected',i===j));window.aimAt?.(i);if(mode==='menu')before(['E004','E001','E007','E006'][i])}
 function inspect(v){for(const s of ['.choices','.logo','#menu .keyline','.shade'])$(s).hidden=v}
 all('.choices button').forEach((el,i)=>{for(const e of ['pointerenter','focus'])el.addEventListener(e,()=>choose(i));el.onclick=()=>{choose(i);inspect(true);$('#stage').focus({preventScroll:true})}});
 $('#cosmos').onclick=()=>inspect(false);
@@ -22,7 +22,7 @@ function moves(){
  $('#moves').innerHTML=['Move','Pulse','Sprint','Jump','Dodge','Combat'].map((a,i)=>'<span><kbd>'+keys[i]+'</kbd> '+a+'</span>').join('')
 }
 function backgrounds(){
- $('#world').src=path(day?'A037':'W001');$('#hud').classList.toggle('day',day);
+ before(day?'A037':'W006');$('#world').src=path(day?'A037':'W001');$('#hud').classList.toggle('day',day);
  $('#world').className='world'+(day?' day':'');
 }
 const pages=[
@@ -36,7 +36,7 @@ function moons(total){
  return '<div class="measure" aria-hidden="true">'+Array.from({length:4},(_,j)=>'<svg viewBox="0 0 68 64" class="'+(total>=3*j+3?'whole':'')+'">'+pieces.map((p,i)=>'<path d="'+p+'" class="'+(total>3*j+i?'lit':'')+'"/>').join('')+(total>=3*j+3?'<path class="shadow" d="M37 4Q6 28 39 60Q8 62 4 34Q4 6 37 4Z"/>':'')+'</svg>').join('')+'</div>'
 }
 function journal(read=false){
- readMode=read;$('#journal').classList.toggle('reading',read);
+ readMode=read;$('#journal').classList.toggle('reading',read);before([empty?'W002':'W005','W007','W004'][tab]);
  const i=sel[tab],rows=pages[tab],f=empty?0:7,need=n=>!tab&&3*(n+1)>f,locked=need(i)||rows[i][0]==='???';
  all('.tabs button').forEach((b,j)=>b.classList.toggle('active',tab===j));
  const paint=$('#painting');
@@ -62,7 +62,7 @@ $('#read').onclick=()=>journal(!readMode);
 $('#back').onclick=()=>readMode?journal():location.hash='hud';
 
 function action(k){
-
+ if(original.open){if(k==='Escape'||k==='Enter')original.close();return}
  const step=k==='ArrowUp'?-1:k==='ArrowDown'?1:0;
  if(mode==='menu'){
  if(step){inspect(false);let i=(choice+step+4)%4;choose(i===1&&!save?i+step:i)}
@@ -75,6 +75,7 @@ function action(k){
  if(mode==='hud'){hudStudy.handle(k);if(k==='Enter')track(!side);if(k==='Escape')track(false)}
 }
 window.addEventListener('keydown',e=>{
+ if(original.open)return;
  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input[type=range]'))return;
  if(mode==='hud'&&e.key.toLowerCase()==='c'&&e.repeat)return;
  if(mode==='hud'&&(/^[123hHcC]$/.test(e.key)||(e.key===' '&&!e.target.closest('button,input,a')))){e.preventDefault();hudStudy.handle(e.key);return}
@@ -83,12 +84,12 @@ window.addEventListener('keydown',e=>{
 });
 let last=[];
 function pad(){requestAnimationFrame(pad);if(document.hidden||!document.hasFocus()||!navigator.getGamepads)return;const p=[...navigator.getGamepads()].find(Boolean);if(!p)return;
- const cur=[12,13,14,15,0,1,4,5,3,2,6,7,11,10].map(n=>p.buttons[n]?.pressed);[ -p.axes[1],p.axes[1],-p.axes[0],p.axes[0]].forEach((v,i)=>cur[i]||=v>.65);
+ const cur=[12,13,14,15,0,1,4,5,3,2,6,7,11,10,8].map(n=>p.buttons[n]?.pressed);[ -p.axes[1],p.axes[1],-p.axes[0],p.axes[0]].forEach((v,i)=>cur[i]||=v>.65);
  cur.forEach((v,i)=>{
   if(!v||last[i])return;
   if(i<6)action(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape'][i]);
   if(i===6||i===7){location.hash=screens[(screens.indexOf(mode)+(i===6?2:1))%3]}
-  if(i===8&&mode==='hud')$('#tune').click();
+  if(i===8)solo(!wide);if(i===14&&mode==='hud')$('#tune').click();
   if(i===9)document.querySelector('#actions button:not([hidden])')?.click();
   if(mode==='hud'&&(i===10||i===11))hudStudy.changeHope(i===10?-1:1);
   if(mode==='hud'&&i===12)hudStudy.takeHit();
@@ -98,6 +99,29 @@ requestAnimationFrame(pad);
 
 let loaded=false,tuning=true;
 const stage=$('#stage');
+const original=$('#original');
+let wide=false;
+function before(key){
+ const shot=$('#oldImg');
+ if(shot.getAttribute('src')===path(key))return;
+ shot.src=path(key);
+ shot.className=mode==='menu'?'home':mode==='hud'&&day?'day':'';
+}
+function solo(value){
+ wide=value;
+ $('#compare').classList.toggle('solo',wide);
+ const button=$('#solo');
+ button.title=wide?'Compare side by side':'Expand concept';
+ button.setAttribute('aria-label',button.title);
+ setToggle('solo',wide);
+}
+$('#solo').onclick=()=>solo(!wide);
+$('#openOld').onclick=$('#old').onclick=()=>{
+ const shot=$('#oldImg'),zoom=$('#original img');
+ zoom.className=shot.className;zoom.src=shot.src;
+ original.showModal();
+};
+original.onclick=()=>original.close();
 const loadScript=src=>new Promise((resolve,reject)=>{
  const tag=document.createElement('script');
  tag.src=src;tag.onload=resolve;tag.onerror=reject;document.head.append(tag);
@@ -161,4 +185,5 @@ function route(){
  if(mode==='journal')journal();
 }
 window.addEventListener('hashchange',route);
+solo(false);
 route();
