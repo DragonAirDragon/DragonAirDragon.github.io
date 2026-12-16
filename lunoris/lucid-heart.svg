@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 48">
+ <title>Clarity</title>
+ <defs>
+  <linearGradient id="ice" x1=".26" y1="0" x2=".64" y2="1">
+   <stop stop-color="#e0fcff"/><stop offset=".48" stop-color="#66d8f6"/><stop offset="1" stop-color="#3976b5"/>
+  </linearGradient>
+  <linearGradient id="core" x1=".8" y1="0" x2=".15" y2="1">
+   <stop stop-color="#f0ffff"/><stop offset=".41" stop-color="#92eafa"/><stop offset="1" stop-color="#499dd9"/>
+  </linearGradient>
+  <path id="cut" d="M26 45L4 23 2 15 6 7 14 3 21 5 26 11 31 5 38 3 46 7 50 15 48 23Z"/>
+ </defs>
+ <use href="#cut" fill="url(#ice)"/>
+ <path fill="#f1ffff" d="M2 15L6 7 14 3 11 13ZM26 11L31 5 38 3 33 11Z"/>
+ <path fill="#95d7fa" d="M14 3L21 5 26 11 18 10 11 13ZM38 3L46 7 41 14Z"/>
+ <path fill="#55acd7" d="M2 15L11 13 12 23 4 23ZM26 11L33 11 26 17 18 10Z"/>
+ <path fill="#d0fcff" d="M4 23H12L26 45ZM41 14L46 7 50 15 40 23Z"/>
+ <path fill="#376aa2" d="M12 23L26 36 26 45ZM40 23L48 23 26 45Z"/>
+ <path fill="#76d6f1" d="M26 36L40 23 26 45Z"/>
+ <path fill="url(#core)" d="M11 13L18 10 26 17 33 11 41 14 40 23 26 36 12 23Z"/>
+ <path fill="#eefeff" opacity=".62" d="M11 13L18 10 26 17 12 23ZM26 36L40 23 31 27Z"/>
+ <path fill="#3281c6" opacity=".54" d="M12 23L26 17 20 28ZM26 36L31 27 26 17Z"/>
+ <use href="#cut" stroke="#d5faff" stroke-width="1.6" stroke-linejoin="round" fill="none"/>
+ <path stroke="white" fill="none" stroke-width="2.1" stroke-linecap="round" d="M4 14L7 8 14 5M34 11L40 14"/>
+</svg>

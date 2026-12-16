@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 50">
+ <defs><linearGradient id="pollen" x2=".12" y2="1"><stop stop-color="#fff5c9"/><stop offset=".55" stop-color="#edca83"/><stop offset="1" stop-color="#bb803c"/></linearGradient></defs>
+ <path fill="url(#pollen)" d="M32 39C22 23 22 17 32 3C42 17 42 23 32 39M30 43C15 41 8 31 7 12Q26 21 30 43M34 43C49 41 56 31 57 12Q38 21 34 43"/>
+ <path fill="#ffeabb" d="M30 43Q13 30 7 12Q24 20 30 43M34 43Q51 30 57 12Q40 20 34 43"/>
+</svg>
