@@ -13,24 +13,21 @@
 #settings::before {background:url(../frames/W001.webp) center/cover;filter:blur(.9cqw) saturate(.72);opacity:.73}
 #settings::after {background:linear-gradient(180deg,#0a0c1df0,transparent 28% 65%,#060918f2),linear-gradient(105deg,#0c1022f5,#101328d9 51%,#15142f8c)}
 #settings button {cursor:pointer;text-align:center}
-#settings kbd {
-  display:inline-grid;place-items:center;min-width:2.55cqw;height:2.31cqw;
-  padding:0 .53cqw;border:1px solid currentColor;border-radius:.42cqw;
-  font:600 1.34cqw/1 "Segoe UI",sans-serif;vertical-align:middle;
-}
-#settings kbd.ls-pad {border-radius:1.6cqw;height:2.55cqw}
+#settings .lk {font-size:2.55cqw;vertical-align:middle}
+#settings .ls-value .lk,#settings .ls-message .lk {font-size:2.85cqw}
+#settings .ls-help .lk,#settings .ls-options .lk {margin-right:.5cqw}
 #settings .ls-tabs,#settings .ls-help,#settings .ls-devices {
   position:absolute;display:flex;align-items:center;
   left:4.7%;right:4.7%;gap:2.5cqw;
 }
 #settings .ls-tabs {
   top:3%;height:12%;color:var(--muted);justify-content:space-between;gap:0;
-  font:600 2.45cqw/1.25 Dream,serif;
+  font:400 1.72cqw/1.25 LunorisMenu,serif;letter-spacing:.077cqw;
 }
 #settings .ls-tabs::after,#settings .ls-help::before {
   content:"";position:absolute;inset:auto -3% 0;height:1px;background:var(--rule);
 }
-#settings .ls-tabs button {height:100%;position:relative}
+#settings .ls-tabs button {height:100%;position:relative;text-transform:uppercase;letter-spacing:inherit}
 #settings button:is([aria-pressed=true],:hover) {color:var(--light);text-shadow:0 0 1.35cqw #f2bf8099}
 #settings [aria-pressed=true]::after {
   content:"";position:absolute;height:.25cqw;inset:auto -12% 0;
@@ -40,7 +37,7 @@
 #settings .ls-devices {top:17%;color:var(--muted);gap:1.8cqw;left:6.5%}
 #settings .ls-devices button {position:relative;font-size:1.68cqw;padding-bottom:.35cqw}
 #settings .ls-help {bottom:1%;height:10%;justify-content:flex-end;font-size:1.53cqw}
-#settings .ls-help kbd {margin-right:.5cqw}
+#settings .ls-help button {display:flex;align-items:center}
 #settings .ls-help::before {bottom:auto;top:0}
 #settings .ls-list {
   position:absolute;inset:18.5% 43.8% 14% 3.2%;overflow:auto;overscroll-behavior:contain;
@@ -87,10 +84,13 @@
 }
 #settings input[type=range]+span {width:5.7cqw;text-align:right;font-variant-numeric:tabular-nums}
 #settings input::-webkit-slider-thumb {
-  appearance:none;width:1.06cqw;height:1.06cqw;background:var(--light);
-  border-radius:60% 20%;transform:rotate(45deg);box-shadow:0 0 .6cqw #deb977aa;
+  appearance:none;width:1.24cqw;height:1.24cqw;background:#fff2d6;
+  border:none;border-radius:50%;box-shadow:0 0 .58cqw #ffe2aa99;
 }
-#settings input::-moz-range-thumb {background:var(--light);width:1cqw;height:1cqw;border:none}
+#settings input::-moz-range-thumb {
+  appearance:none;width:1.24cqw;height:1.24cqw;background:#fff2d6;
+  border:none;border-radius:50%;box-shadow:0 0 .58cqw #ffe2aa99;
+}
 #settings .ls-preview {
   position:absolute;inset:18.5% 4.8% auto 60%;
   font:400 1.63cqw/1.47 Story,serif;color:#e3e1e9;text-shadow:0 .15cqw .4cqw #050616;
@@ -113,13 +113,14 @@
 #settings .ls-fog {background:linear-gradient(transparent 25%,#e0cffa55 52%,transparent 77%)}
 #settings .ls-wave {display:flex;justify-content:center;align-items:center;gap:.22cqw;background:#101125aa}
 #settings .ls-wave i {width:.2cqw;background:#ffe5b8;border-radius:.25cqw;box-shadow:0 0 .45cqw #ffd488}
-#settings .ls-map {display:block;margin:auto;width:31cqw;stroke:#c3d6e8;stroke-width:1.55;fill:#181e33}
-#settings .ls-map text {text-anchor:middle;stroke:none;fill:#faf2e2;font:600 15px "Segoe UI",sans-serif}
-#settings .ls-map .ls-lit text {fill:#252439}
-#settings .ls-lit {fill:var(--light);stroke:#fff1b7;background:var(--light);color:#141723;filter:drop-shadow(0 0 .55cqw #f8be70b5)}
-#settings .ls-keys {height:20cqw;display:grid;align-content:center;gap:.6cqw}
-#settings .ls-keys div {display:flex;justify-content:center;gap:.45cqw}
-#settings .ls-keys kbd {height:2.78cqw;min-width:2.62cqw;font-size:1.15cqw}
+#settings .ls-map {display:block;margin:auto;width:31cqw;color:#c5d6e7;overflow:visible}
+#settings .ls-lit {color:#ffe1a0;filter:drop-shadow(0 0 .5cqw #f8be70b5)}
+#settings .ls-keys {height:21cqw;display:grid;align-content:center;gap:.7cqw;color:#c5d6e7}
+#settings .ls-keys div {display:flex;align-items:center;justify-content:center;gap:.35cqw}
+#settings .ls-keys span:has(>.lk) {display:flex}
+#settings .ls-keys .lk {font-size:2.45cqw}
+#settings .ls-keys div:last-child {margin-top:.55cqw;gap:.9cqw}
+#settings .ls-keys div:last-child .lk {font-size:3cqw}
 #settings .ls-overlay {
   position:absolute;inset:0;background:linear-gradient(#0d1226ac,#0c1024fa 46% 58%,#0d1226bd);
   backdrop-filter:blur(.65cqw);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;

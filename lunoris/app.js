@@ -48,28 +48,33 @@ function journal(read=false){
  all('#list button').forEach((b,j)=>b.onclick=()=>{sel[tab]=j;journal()});
  let [t,,...ps]=rows[i];
  $('#record').innerHTML=locked?'<h2>Locked</h2><p>'+(need(i)?'Collect '+(3*(i+1)-f)+' more fragments.':ps[0])+'</p>':'<small>'+['Memory','Character','Collection'][tab]+'　'+(i+1).toString().padStart(2,'0')+'</small><h2>'+t+'</h2>'+(read?ps:ps.slice(0,1)).map(p=>'<p>'+p+'</p>').join('');
- $('#record').scrollTop=0;$('#read').hidden=locked;$('#read').innerHTML='<kbd>Enter</kbd> '+(read?'List':'Read');
+ $('#record').scrollTop=0;$('#read').hidden=locked;
  journalKeys();const el=$('#list .selected');if(el&&!read)$('#list').scrollTop=el.offsetTop-$('#list').firstElementChild.offsetTop-$('#list').clientHeight*.45;
 }
 all('.tabs button').forEach((b,j)=>b.onclick=()=>{tab=j;journal()});
 $('#read').onclick=()=>journal(!readMode);
 $('#back').onclick=()=>readMode?journal():location.hash='hud';
 
-let previewPad=false;
+let previewPad=false,detectedPad='Xbox';
+const icons=window.LunorisKeys;
+function promptIcon(key,button){
+ if(controller)return icons.pad(button,views.settings.style());
+ return Array.isArray(key)?'<span class="lk-sequence">'+key.map(icons.key).join('')+'</span>':icons.key(key);
+}
 function moves(){
- const binding=action=>views.settings.binding(controller,action);
- const walk=controller?shared.glyph(10):['Move forward','Move left','Move back','Move right'].map(binding).join(' ');
- const keys=[walk,binding('Retro Pulse'),binding(controller?'Sprint (toggle)':'Sprint (hold)'),binding('Jump'),binding('Dodge'),binding('Attack')];
- const compact=(s,i)=>({'Mouse 1':'LMB','Mouse 2':'RMB','Mouse 3':'MMB','→':'D-pad →','LS':i?'L3':'LS','RS':'R3'})[s]||s;
- $('#moves').innerHTML=['Move','Pulse','Sprint','Jump','Dodge','Combat'].map((a,i)=>'<span><kbd>'+compact(keys[i],i)+'</kbd> '+a+'</span>').join('');
+ const binding=action=>views.settings.bindingRaw(controller,action);
+ const walk=promptIcon(['Move forward','Move left','Move back','Move right'].map(binding),'LS');
+ const mapped=['Retro Pulse',controller?'Sprint (toggle)':'Sprint (hold)','Jump','Dodge','Attack'].map(binding);
+ const art=[walk,...mapped.map(value=>promptIcon(value,value))];
+ $('#moves').innerHTML=['Move','Pulse','Sprint','Jump','Dodge','Combat'].map((a,i)=>'<span>'+art[i]+' '+a+'</span>').join('');
 }
 function journalKeys(){
- const keys=controller?['↔','↕',shared.glyph(0),shared.glyph(1)]:['← →','↑ ↓','Enter','Esc'];
+ const keys=[promptIcon(['ArrowLeft','ArrowRight'],'horizontal'),promptIcon(['ArrowUp','ArrowDown'],'vertical'),promptIcon('Enter',0),promptIcon('Esc',1)];
  const labels=['Section','Select',readMode?'List':'Read','Back'];
- all('#journal .keyline > *').forEach((el,i)=>el.innerHTML=keys[i].split(' ').map(k=>'<kbd>'+k+'</kbd>').join(' ')+' '+labels[i]);
+ all('#journal .keyline > *').forEach((el,i)=>el.innerHTML=keys[i]+' '+labels[i]);
 }
-function usePad(active){
- if(active===controller)return;
+function usePad(active,force=false){
+ if(!force&&active===controller)return;
  controller=active;setToggle('pad',active);
  if(mode==='hud')moves();
  if(mode==='menu')menuKeys();
@@ -99,7 +104,11 @@ function action(k){
  }
 }
 window.addEventListener('keydown',e=>{
- if(original.open||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;
+ if(original.open||guide.open||e.defaultPrevented)return;
+ if(e.altKey||e.ctrlKey||e.metaKey){
+  if(mode==='settings'&&['Control','Alt','Meta'].includes(e.key)&&views.settings.key(e))e.preventDefault();
+  return;
+ }
  const k=e.key;
  if(!$('#exitTitle').hidden){e.preventDefault();if(!e.repeat)unfreeze();return}
  if(e.target.closest('header,.meta,#pauseLooks,.hudPanel')&&(k==='Enter'||k===' '))return;
@@ -124,6 +133,12 @@ $('#stage').addEventListener('pointermove',e=>{
 });
 function onPress(i){
  if(original.open){if([0,1,9].includes(i))original.close();return}
+ if(guide.open){
+  if(i===1||i===9)guide.close();
+  if(i===0)document.activeElement?.click();
+  if(i>=12&&i<=15)pickDevice(i===12||i===14?-1:1);
+  return;
+ }
  if(!$('#exitTitle').hidden){unfreeze();return}
  usePad(true);
  if(views[mode]?.pad(i))return;
@@ -157,7 +172,14 @@ function pad(t){
  if(document.hidden||!document.hasFocus()||!navigator.getGamepads)return;
  const p=[...navigator.getGamepads()].find(Boolean);
  if(!p){last=[];return}
+ const style=/dualsense|dualshock|playstation|054c|wireless controller/i.test(p.id||'')?'PlayStation':'Xbox';
+ if(detectedPad!==style){
+  detectedPad=style;
+  views.settings.refreshStyle();
+  if(controller)usePad(true,true);
+ }
  const cur=Array.from({length:17},(_,i)=>!!p.buttons[i]?.pressed);
+ if(style==='PlayStation'&&p.buttons[17]?.pressed)cur[8]=true;
  [-p.axes[1],p.axes[1],-p.axes[0],p.axes[0]].forEach((v,i)=>cur[i+12]||=v>.65);
  cur.forEach((v,i)=>{
   if(!v)return;
@@ -174,6 +196,7 @@ requestAnimationFrame(pad);
 let loaded=false,tuning=true;
 const stage=$('#stage');
 const original=$('#original');
+const guide=$('#guide');
 let wide=false,source='unreal',lastFrame='E004',lastRoute='menu',pauseProgress=true,settingsReturn='menu';
 const unityMap={D004:'U067',E003:'U006',E001:'U009',E004:'U009',E007:'U009',E006:'U009',F002:'U015',F006:'U036',F012:'U036',F007:'U052',R002:'U076'};
 for(const id of ['unreal','unity'])$('#'+id).onclick=()=>{source=id;before(lastFrame)};
@@ -237,6 +260,46 @@ $('#save').onclick=()=>{
 };
 $('#day').onclick=()=>{day=!day;setToggle('day',day);backgrounds()};
 $('#pad').onclick=()=>{previewPad=!controller;usePad(previewPad)};
+function pickDevice(delta){
+ const options=all('#devices button');
+ const i=options.indexOf(document.activeElement);
+ options[(i+delta+options.length)%options.length].focus();
+}
+function openGuide(){
+ if(!$('#devices').children.length){
+  const rows=[
+   ['Esc',...Array.from({length:12},(_,i)=>'F'+(i+1)),'PrintScreen','ScrollLock','Pause'],
+   ['Tilde',...'1234567890','Minus','Equals','Backspace','Insert','Home','PageUp'],
+   ['Tab',...'QWERTYUIOP','BracketLeft','BracketRight','Backslash','Delete','End','PageDown'],
+   ['CapsLock',...'ASDFGHJKL','Semicolon','Quote','Enter'],
+   ['Shift',...'ZXCVBNM','Comma','Period','Slash','ArrowUp'],
+   ['Ctrl','Meta','Alt','Space','ArrowLeft','ArrowDown','ArrowRight'],
+   ['NumLock',...Array.from({length:10},(_,i)=>'Numpad'+i),'NumpadDivide','NumpadMultiply','NumpadSubtract','NumpadAdd','NumpadEnter','NumpadDecimal'],
+   ['Mouse 1','Mouse 2','Mouse 3','Mouse 4','Mouse 5','Wheel','Wheel Up','Wheel Down']
+  ];
+  const inputs=rows.map(row=>'<span>'+row.map(icons.key).join('')+'</span>').join('');
+  const buttons=[0,1,2,3,4,5,6,7,8,9,12,13,14,15,'horizontal','vertical','LS','RS',10,11];
+  $('#devices').innerHTML=['Keyboard & mouse','Xbox','PlayStation'].map((name,i)=>{
+   const symbols=i?'<span>'+buttons.map(n=>icons.pad(n,name)).join('')+'</span>':inputs;
+   return '<button aria-label="'+name+'"><b>'+name+'</b>'+symbols+'</button>';
+  }).join('');
+  all('#devices button').forEach((b,i)=>b.onclick=()=>{
+   if(i)views.settings.setStyle(i===1?'Xbox':'PlayStation');
+   previewPad=i>0;usePad(previewPad,true);
+   guide.close();uiFocus();
+  });
+ }
+ const devices=all('#devices button'),index=controller?(views.settings.style()==='PlayStation'?2:1):0;
+ devices.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ guide.showModal();devices[index].focus({preventScroll:true});guide.scrollTop=0;
+}
+$('#keys').setAttribute('aria-haspopup','dialog');
+$('#keys').onclick=openGuide;
+$('#closeGuide').onclick=()=>guide.close();
+guide.onclick=e=>{if(e.target===guide)guide.close()};
+guide.onkeydown=e=>{
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();pickDevice(e.key==='ArrowDown'?1:-1)}
+};
 $('#empty').onclick=()=>{empty=!empty;setToggle('empty',empty);tab=0;sel[0]=0;journal()};
 function controls(){
  const show=mode==='hud'&&tuning;
@@ -279,7 +342,7 @@ function start(id){
  count=0;$('#balance').textContent=0;track(false);day=false;
  openView('hud');
 }
-const shared={before,padMode:()=>controller,assets,glyph:i=>views.settings.glyph(i)};
+const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:()=>detectedPad};
 const views={
  pause:window.createPause($('#pause'),{...shared,go:openView,progress:()=>({day,orbs:count,show:pauseProgress})},$('#pauseLooks')),
  gamemode:window.createGameMode($('#gamemode'),{...shared,back:()=>openView('menu'),start}),
@@ -303,7 +366,7 @@ all('.choices button').forEach((el,i)=>{
 });
 $('#cosmos').onclick=()=>inspect(!$('.choices').hidden);
 function menuKeys(){
- $('#menu .keyline').innerHTML=controller?'<span><kbd>↕</kbd> Move</span><span><kbd>'+shared.glyph(0)+'</kbd> Select</span><button><kbd>'+shared.glyph(1)+'</kbd> Camera</button>':'<span><kbd>↑</kbd> <kbd>↓</kbd> Move</span><span><kbd>Enter</kbd> Select</span><button><kbd>Space</kbd> Camera</button>';
+ $('#menu .keyline').innerHTML='<span>'+promptIcon(['ArrowUp','ArrowDown'],'vertical')+' Move</span><span>'+promptIcon('Enter',0)+' Select</span><button>'+promptIcon('Space',1)+' Camera</button>';
  $('#menu .keyline button').onclick=()=>inspect(true);
 }
 function route(){

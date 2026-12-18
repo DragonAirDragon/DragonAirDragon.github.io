@@ -84,8 +84,9 @@
   gap: 1.35cqw;
   align-items: center;
   color: #faf4ff;
-  font: 600 3.25cqw/1 Dream, serif;
-  letter-spacing: .065cqw;
+  font: 400 2.26cqw/1 LunorisMenu, serif;
+  letter-spacing: .17cqw;
+  text-transform: uppercase;
   transition: color .22s;
 }
 #gamemode .gm-choice + .gm-choice {margin-top: .55cqw}
@@ -114,6 +115,8 @@
 #gamemode .gm-lock {display: none}
 #gamemode.gm-locked .gm-lock {
   display: inline-flex;
+  text-transform:none;
+  letter-spacing:normal;
   gap: .35cqw;
   font: 500 1.54cqw/1 Story, serif;
   align-items: center;
@@ -135,7 +138,7 @@
 #gamemode .keyline button {white-space: nowrap; padding: .35cqw 0}
 #gamemode .keyline button:disabled {opacity: .45; cursor: default; color: inherit}
 #gamemode .gm-preview {margin-right: auto; order: -1}
-#gamemode .gm-preview kbd {background: #ffe4a7}
+#gamemode .gm-preview .lk {color: #ffe4a7}
 @media (prefers-reduced-motion: reduce) {
   #gamemode .gm-choice, #gamemode .gm-choice::before, #gamemode .gm-still::after {transition: none}
 }

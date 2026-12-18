@@ -115,15 +115,26 @@ window.createSettings = function (root, api) {
     put(graphics[4],level)
     if(level!=='Custom') details.forEach(r=>put(r,level))
   }
-  function glyph(n){
-    const ps = values.GlyphStyle==='PlayStation'
-    return (ps?['×','○','□','△','L1','R1','L2','R2','Share','Menu','L3','R3']:
-      ['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS'])[n] || ['↑','↓','←','→'][n-12]
+  const keys=window.LunorisKeys
+  const style=()=>values.GlyphStyle==='Auto'?(api.autoStyle?.()||'Xbox'):values.GlyphStyle
+  function setStyle(value){
+    const row=devices[1].find(r=>r.id==='GlyphStyle')
+    if(!row.items.includes(value)) return
+    if(values.GlyphStyle!==value) put(row,value)
+    if(!root.hidden){
+      if(modal){
+        prompts()
+        // Preserve the active confirmation and its countdown while updating bindings.
+        if(page===3) refreshList()
+        modal.refresh?.()
+      }else draw()
+    }
   }
-  function label(v){return v==null?'—':typeof v==='number'?glyph(v):v}
-  function hint(key,pad){
-    return `<kbd class="${isPad?'ls-pad':''}">${isPad?glyph(pad):key}</kbd>`
+  const bindingRaw=(pad,action)=>values[Number(pad)+'_Gameplay_'+action]
+  function icon(value){
+    return typeof value==='number'?keys.pad(value,style()):keys.key(value)
   }
+  function hint(key,pad){return icon(isPad?pad:key)}
   function button(action,name){return `<button data-action="${action}">${name}</button>`}
   function prompts(){
     $('.ls-tabs').innerHTML=button('prev',hint('Q',4))+tabs.map((name,i)=>
@@ -136,19 +147,22 @@ window.createSettings = function (root, api) {
   }
   function control(r){
     const v=values[r.id]
-    if(r.bind) return `<kbd>${label(v)}</kbd>`
+    if(r.bind) return icon(v)
     if(r.step) return `<input type="range" min="${r.min}" max="${r.max}" step="${r.step}" value="${v}" aria-label="${r.label}" style="--pct:${100*(v-r.min)/(r.max-r.min)}%"><span>${r.decimal?(v/100).toFixed(2):v+'%'}</span>`
     if(typeof v==='boolean') return `<span>${v?'On':'Off'}</span><i class="ls-switch" data-on="${v}"></i>`
     if(r.items) return `<i data-step="-1"></i><span>${v}</span><i data-step="1"></i>`
     return v
   }
-  function draw(){
-    prompts()
+  function refreshList(){
     const area=$('.ls-list')
     area.innerHTML=list().map((r,i)=>(r.section?`<div class="ls-group">${r.section}</div>`:'')+
       `<div class="ls-row" data-row="${i}" aria-disabled="${locked(r)}" role="${r.step?'group':'button'}">
         <span>${r.label}</span><div class="ls-value">${control(r)}</div></div>`).join('')
     focus(index)
+  }
+  function draw(){
+    prompts()
+    refreshList()
     api.before(page===3 && deviceIndex?'F012':frames[page])
   }
   function focus(i,scroll=true){
@@ -172,25 +186,33 @@ window.createSettings = function (root, api) {
     draw()
   }
   function controller(active){
-    const points=[[259,124],[288,95],[230,95],[259,66],[77,41],[259,41],[77,16],[259,16],,,[77,95],[207,149],[130,124],[130,172],[106,148],[154,148]]
-    const marks=points.map(([x,y],i)=>{
-      const shoulder=i>=4&&i<=7, stick=i===10||i===11
-      return `<g transform="translate(${x} ${y})" class="${active===i?'ls-lit':''}">
-        ${shoulder?'<rect x="-24" y="-10" width="48" height="20" rx="8"/>':
-          '<circle r="'+(stick?22:i>11?11:14)+'"/>'}
-        ${stick?'<circle r="17"/>':''}<text y="5">${glyph(i)}</text></g>`
+    // Swap the left stick and directional pad on a symmetrical PlayStation layout.
+    const ps=style()==='PlayStation'
+    const [x,y]=ps?[87,112]:[132,165]
+    const positions=[
+      [265,142,30],[295,112,30],[235,112,30],[265,82,30],
+      [87,52,42,28],[265,52,42,28],[87,20,40,32],[265,20,40,32],
+      ps?[176,93,76,38]:[143,95,24],ps?[230,81,18,24]:[209,95,24],
+      ps?[132,165,48,42]:[87,112,48,42],[220,165,48,42],
+      [x,y-21,21],[x,y+21,21],[x-21,y,21],[x+21,y,21]
+    ]
+    const marks=positions.map(([cx,cy,w,h=w],i)=>{
+      const svg=keys.padSVG(i,style(),true).replace('<svg ',`<svg x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" `)
+      return `<g class="${active===i?'ls-lit':''}">${svg}</g>`
     }).join('')
-    return `<svg class="ls-map" viewBox="0 0 336 232" aria-hidden="true">
-      <defs><linearGradient id="ls-pad-fill" x2="0" y2="1"><stop stop-color="#637596"/><stop offset="1" stop-color="#1b233f"/></linearGradient></defs>
-      <path d="M47 48Q64 34 110 46Q168 54 226 46Q272 34 289 48C311 65 332 181 322 211Q311 240 284 219L238 176Q219 188 193 181L143 181Q117 188 98 176L52 219Q25 240 14 211C4 181 25 65 47 48Z" fill="url(#ls-pad-fill)"/>
-      <path d="M31 216Q33 154 57 143M305 216Q303 154 279 143M126 88h13M197 88h13" stroke-linecap="round" fill="none" opacity=".6"/>
-      <path d="M172 64A13 13 0 1 0 181 81Q161 83 172 64" fill="#ffeac5" stroke="none"/>
+    return `<svg class="ls-map" viewBox="0 0 352 256" aria-hidden="true">
+      <defs><linearGradient id="ls-pad-fill" x2="0" y2="1"><stop stop-color="#394766"/><stop offset="1" stop-color="#171c34"/></linearGradient></defs>
+      <path d="M47 61Q65 44 117 57Q176 66 235 57Q287 44 305 61C329 87 349 199 338 230Q325 258 297 237L251 194Q230 207 205 198H147Q122 207 101 194L55 237Q27 258 14 230C3 199 23 87 47 61Z" fill="url(#ls-pad-fill)" stroke="#b3c9df" stroke-width="1.5"/>
+      <path d="M29 232Q33 180 62 159M323 232Q319 180 290 159" stroke="#7186a8" stroke-linecap="round" fill="none"/>
+      ${ps?'':'<path d="M180 78A13 13 0 1 0 189 95Q169 97 180 78" fill="#ffeac5"/>'}
       ${marks}</svg>`
   }
   function keyboard(active){
-    const rows=[['Esc',...'1234567890'],[... 'QWERTYUIOP'],[...'ASDFGHJKL','Enter'],['Shift',...'ZXCVBNM','Ctrl'],['Space','Mouse 1','Mouse 2','Mouse 3']]
-    return '<div class="ls-keys">'+rows.map(keys=>'<div>'+keys.map(k=>
-      `<kbd class="${active===k?'ls-lit':''}">${k}</kbd>`).join('')+'</div>').join('')+'</div>'
+    const rows=[['Esc',...'1234567890'],[...'QWERTYUIOP'],[...'ASDFGHJKL','Enter'],
+      ['Shift',...'ZXCVBNM','Ctrl'],['Space','Mouse 1','Mouse 3','Mouse 2']]
+    if(active && !rows.some(row=>row.includes(active))) rows[4].push(active)
+    return '<div class="ls-keys" aria-hidden="true">'+rows.map(row=>'<div>'+row.map(k=>
+      `<span class="${active===k?'ls-lit':''}">${icon(k)}</span>`).join('')+'</div>').join('')+'</div>'
   }
   function scene(r){
     const v=values, id=r.id, level=Number((details.includes(r)?quality.indexOf(v[id]):quality.indexOf(v.OverallQuality)))
@@ -202,7 +224,7 @@ window.createSettings = function (root, api) {
       if(id.startsWith('Subtitle')) overlay=`<span class="ls-sub" style="font-size:${{Small:1.15,Medium:1.45,Large:1.8}[v.SubtitleSize]}cqw;background:${v.SubtitleBackground?'#060919cf':'transparent'}">Follow the moonlight.</span>`
       else if(id==='HUDScale') overlay=`<span class="ls-mini" style="font-size:${v.HUDScale/50}cqw">${'<i></i>'.repeat(6)}</span>`
       else if(id==='CompanionLabels'&&v.CompanionLabels) overlay='<span class="ls-companion">Companion</span>'
-      else if(id==='HoldMode') overlay=`<span class="ls-sub">${hint('E',3)} ${v.HoldMode==='Hold'?'Hold to interact':'Interact'}</span>`
+      else if(id==='HoldMode') overlay=`<span class="ls-sub">${icon(bindingRaw(isPad,'Interact'))} ${v.HoldMode==='Hold'?'Hold to interact':'Interact'}</span>`
       else if(id==='FearPulseIntensity'||id==='ScreenFXIntensity') overlay=`<span class="ls-fear" style="opacity:${v[id]/100}"></span>`
       else if(id==='ReduceFlashes'&&v.ReduceFlashes) overlay='<span class="ls-dim"></span>'
     }
@@ -221,7 +243,7 @@ window.createSettings = function (root, api) {
   function preview(){
     const r=current(), active=r.bind?values[r.id]:deviceIndex?11:null
     const content=page===3?(deviceIndex?controller(active):keyboard(active)):scene(r)
-    const help=r.bind?r.group+'  ·  '+label(active):r.id.startsWith('Photo')?folder():
+    const help=r.bind?r.group+'  ·  '+icon(active):r.id.startsWith('Photo')?folder():
       r.id==='WindowMode'?({Fullscreen:'Fill the display at the selected resolution.',Borderless:r.help,Windowed:'Play in a resizable window.'})[values.WindowMode]:r.help
     $('.ls-preview').innerHTML=`${content}<div class="ls-title">${r.label}</div><div>${help}</div>`
   }
@@ -282,12 +304,14 @@ window.createSettings = function (root, api) {
     const conflicts=list().filter(other=>other.bind && other.group===r.group && values[other.id]===v)
     if(!conflicts.length){put(r,v);draw();return}
     api.before('R002')
-    ask(r.label,`${label(v)} is already assigned to ${conflicts.map(c=>c.label).join(' and ')}.`,['Swap','Replace','Cancel'],answer=>{
+    const message=()=>`${icon(v)} is already assigned to ${conflicts.map(c=>c.label).join(' and ')}.`
+    ask(r.label,message(),['Swap','Replace','Cancel'],answer=>{
       if(answer!==0&&answer!==1) return
       conflicts.forEach(c=>put(c,answer===0?old:null))
       put(r,v)
       draw()
     })
+    modal.refresh=()=>{$('.ls-message').innerHTML=message()}
   }
   function calibrate(delta){
     modal.light=clamp(modal.light+delta,0,100)
@@ -305,7 +329,10 @@ window.createSettings = function (root, api) {
     if(locked(r)) return
     if(r.bind){
       api.before('R008')
-      ask(r.label,deviceIndex?'Press a controller button. View cancels.':'Press a key or mouse button. Esc cancels.',['Cancel'],()=>{})
+      const input=deviceIndex?'Press a controller button.':'Press a key or mouse button, or scroll.'
+      const cancel=()=>icon(deviceIndex?8:'Esc')+' Cancel'
+      ask(r.label,input,[cancel()],()=>{})
+      modal.refresh=()=>{$('[data-option="0"]').innerHTML=cancel()}
       modal.capture=true
     }else if(id==='AutoDetect'){
       ask('Recommended preset','High  ·  100% resolution scale  ·  TSR',['Apply','Cancel'],i=>{
@@ -387,8 +414,15 @@ window.createSettings = function (root, api) {
     <div class="ls-list"></div><div class="ls-preview"></div><div class="ls-help"></div>
     <div class="ls-overlay" role="dialog" aria-modal="true" hidden></div>`
   root.addEventListener('contextmenu',e=>e.preventDefault())
+  root.addEventListener('wheel',e=>{
+    if(!modal?.capture||deviceIndex||!e.deltaY||e.ctrlKey)return
+    e.preventDefault()
+    capture(e.deltaY<0?'Wheel Up':'Wheel Down')
+  },{passive:false})
   root.addEventListener('auxclick',e=>{
-    if(modal?.capture&&!deviceIndex&&[1,2].includes(e.button))capture(e.button===1?'Mouse 3':'Mouse 2')
+    if(!modal?.capture||deviceIndex||![1,2,3,4].includes(e.button))return
+    e.preventDefault()
+    capture(['','Mouse 3','Mouse 2','Mouse 4','Mouse 5'][e.button])
   })
   root.addEventListener('click',e=>{
     const btn=e.target.closest('button')?.dataset, el=e.target.closest('[data-row]')
@@ -424,9 +458,9 @@ window.createSettings = function (root, api) {
   })
   return {
     key,pad,
-    glyph,
-    binding(pad,action){return label(values[Number(pad)+'_Gameplay_'+action])},
-    device(p){isPad=p;prompts()},
+    style,setStyle,bindingRaw,
+    refreshStyle(){if(values.GlyphStyle==='Auto')setStyle('Auto')},
+    device(p){isPad=p;prompts();if(page===1)preview()},
     enter(){isPad=api.padMode();open(0)},
     leave(){clearInterval(timer);modal?.undo?.();modal=null;$('.ls-overlay').hidden=true}
   }

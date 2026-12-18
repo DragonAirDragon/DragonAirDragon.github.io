@@ -24,9 +24,9 @@ window.createGameMode = function (root, api) {
       <p aria-live="polite"></p>
     </section>
     <div class="keyline">
-      <button type="button" class="gm-accept"><kbd></kbd> Begin</button>
-      <button type="button" class="gm-back"><kbd></kbd> Back</button>
-      <button type="button" class="gm-preview"><kbd></kbd> <span></span></button>
+      <button type="button" class="gm-accept"><i></i> Begin</button>
+      <button type="button" class="gm-back"><i></i> Back</button>
+      <button type="button" class="gm-preview"><i></i> <span></span></button>
     </div>`;
 
   const find = selector => root.querySelector(selector);
@@ -34,9 +34,9 @@ window.createGameMode = function (root, api) {
   const accept = find('.gm-accept'), preview = find('.gm-preview');
   let selected = 0, locked = true, scene;
 
-  function device(isPad) {
-    const keys = isPad ? [0,1,3].map(api.glyph) : ['Enter', 'Esc', 'Y'];
-    root.querySelectorAll('kbd').forEach((el, i) => el.textContent = keys[i]);
+  function device() {
+    const keys = [api.prompt('Enter',0),api.prompt('Esc',1),api.prompt('Y',3)];
+    root.querySelectorAll('.keyline i').forEach((el, i) => el.innerHTML = keys[i]);
   }
 
   function render() {
@@ -47,7 +47,7 @@ window.createGameMode = function (root, api) {
       b.setAttribute('aria-disabled', i === 1 && locked);
     });
     accept.disabled = blocked;
-    find('.gm-preview span').textContent = locked ? 'Preview Immersive' : 'End Preview';
+    find('.gm-preview > span').textContent = locked ? 'Preview Immersive' : 'End Preview';
     const description = find('.gm-panel p');
     const text = blocked ? 'Immersive mode is coming soon.' : modes[selected].text;
     if (text !== description.textContent) {

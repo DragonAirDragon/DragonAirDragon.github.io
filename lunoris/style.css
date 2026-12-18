@@ -1,4 +1,4 @@
-@font-face{font-family:LunorisMenu;src:url(LunorisMenu.otf) format('opentype');font-display:swap}
+@font-face{font-family:LunorisMenu;src:url(LunorisMenu.otf?v=4) format('opentype');font-display:swap}
 @font-face{font-family:Dream;src:url(CormorantGaramond.ttf) format('truetype');font-weight:300 700;font-display:swap}
 @font-face{font-family:Story;src:url(Lora.ttf) format('truetype');font-weight:400 700;font-display:swap}
 *{box-sizing:border-box} [hidden]{display:none!important}
@@ -20,7 +20,6 @@ main{margin:auto;padding:2.4vw 4vw;max-width:2100px}h1,h2,h3{font:normal clamp(3
 .choices button:enabled span{display:none}
 .choices span{font:400 1.35cqw Story;letter-spacing:0;text-transform:none;color:#c7c0d3;display:block;margin:-.65cqw 0 .4cqw}
 .keyline{position:absolute;bottom:4.7%;left:5%;gap:2.1cqw;font:500 1.4cqw Story;color:#f9f4e9}
-.keyline kbd{font:700 1.22cqw/1.9cqw "Segoe UI",sans-serif;border-radius:2cqw;padding:0 .45cqw;min-width:1.9cqw;text-align:center;display:inline-block;margin-right:.24cqw;background:#fff9e9;color:#171325;text-shadow:none}
 #menu .keyline{left:8.2%;opacity:.8}
 #hud{font:500 1.7cqw Story;text-shadow:0 .12cqw .22cqw #080718,0 0 .53cqw #080718,0 0 1cqw #000}
 .mist{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 48% 67% at 9% 25%,#08071bb0,transparent 78%),radial-gradient(ellipse 17% 22% at 96% 6%,#0b061e80,transparent),linear-gradient(0deg,#08071bb5,transparent 25%)}
@@ -63,9 +62,6 @@ main{margin:auto;padding:2.4vw 4vw;max-width:2100px}h1,h2,h3{font:normal clamp(3
 .bark:before{position:absolute;content:'';inset:-44% -39% -46%;background:radial-gradient(ellipse,#09051df5 10%,#0f091dd9 39%,transparent 73%);z-index:-1}
 .bark b{display:block;color:#bbdce9;font:700 2.3cqw/1.16 Dream;margin-bottom:.28cqw}
 #hud .keyline{left:auto;right:4%;bottom:4.5%;gap:1.85cqw;font-size:1.42cqw;filter:drop-shadow(.07cqw .11cqw .2cqw #160f23)}
-#moves span:nth-child(2){color:#ffe296}
-#moves span:nth-child(2) kbd{background:#ffe5a0}
-#moves kbd{padding-inline:.62cqw}
 #journal{isolation:isolate;background:#0d0e19;color:#fff8e6;font-family:Story}
 #journal:before{content:'';position:absolute;inset:-4%;background:var(--night) center/cover;filter:blur(.54cqw) saturate(.54);opacity:.28;z-index:-3}
 #painting{position:absolute;inset:0 0 0 25%;background-size:cover;background-position:center 52%;z-index:-2;mask-image:linear-gradient(90deg,transparent 0%,black 42%)}

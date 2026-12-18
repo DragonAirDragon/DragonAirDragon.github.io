@@ -4,7 +4,7 @@ window.createPause = function(root,api,bar) {
   const actions=['Resume','Settings','Photo Mode','Respawn','Quit to Menu','Quit Game'];
   const ask=['','','','Return to the last checkpoint?','Return to the main menu?','Quit the game?'];
   const $=s=>root.querySelector(s), $$=s=>[...root.querySelectorAll(s)];
-  let index=0, variant=Math.max(0,slugs.indexOf(new URLSearchParams(location.search).get('pause'))), confirm=-1, pad=false, photo=false, hidden=false;
+  let index=0, variant=Math.max(0,slugs.indexOf(new URLSearchParams(location.search).get('pause'))), confirm=-1, photo=false, hidden=false;
   const mist=Array.from({length:42},(_,i)=>{
     const x=(i*41.82)%97, y=12+(i*29.31)%88, r=.1+(i%7)*.035;
     return `<i style="left:${x}%;top:${y}%;width:${r}cqw;animation-delay:-${(i*2.7)%9}s;animation-duration:${6+i%7}s"></i>`;
@@ -85,10 +85,10 @@ window.createPause = function(root,api,bar) {
     prompts();
   }
   function prompts(){
-    const key=(a,b,t,op)=>`<button data-op="${op}"><kbd>${pad?api.glyph(({A:0,B:1,X:2,Y:3,LT:6,RT:7})[b]):a}</kbd> ${t}</button>`;
-    $('.pv-keys').innerHTML=key('Enter','A','Select','select')+key('Esc','B','Resume','resume');
-    if(photo) $('.pv-photo .keyline').innerHTML=key('−','LT','Out','out')+key('+','RT','In','in')+
-      key('F','X',filters[lens][0],'filter')+key('H','Y','Hide UI','hide')+key('Esc','B','Back','resume');
+    const key=(a,b,t,op)=>`<button data-op="${op}">${api.prompt(a,b)} ${t}</button>`;
+    $('.pv-keys').innerHTML=key('Enter',0,'Select','select')+key('Esc',1,'Resume','resume');
+    if(photo) $('.pv-photo .keyline').innerHTML=key('−',6,'Out','out')+key('+',7,'In','in')+
+      key('F',2,filters[lens][0],'filter')+key('H',3,'Hide UI','hide')+key('Esc',1,'Back','resume');
   }
   function frame(on){
     photo=on;hidden=false;drag=null;scene.hidden=on;shot.hidden=!on;
@@ -192,12 +192,12 @@ window.createPause = function(root,api,bar) {
   }
   return {
     enter(previous){
-      pad=api.padMode();highlight(previous==='settings'?1:0);dialog(-1);
+      highlight(previous==='settings'?1:0);dialog(-1);
       frame(false);progress();look(variant);prompts();
       if(!root.style.getPropertyValue('--pv-texture'))api.assets().then(a=>root.style.setProperty('--pv-texture','url('+a.moon+')')).catch(()=>{});
     },
     leave(){bar.hidden=true;drag=null},
-    device(isPad){pad=isPad;prompts()},
+    device:prompts,
     progress,
     key(e){
       const k=e.key.toLowerCase();
