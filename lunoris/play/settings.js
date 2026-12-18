@@ -130,7 +130,7 @@ window.createSettings = function (root, api) {
       }else draw()
     }
   }
-  const bindingRaw=(pad,action)=>values[Number(pad)+'_Gameplay_'+action]
+  const bindingRaw=(pad,action,group='Gameplay')=>values[Number(pad)+'_'+group+'_'+action]
   function icon(value){
     return typeof value==='number'?keys.pad(value,style()):keys.key(value)
   }
