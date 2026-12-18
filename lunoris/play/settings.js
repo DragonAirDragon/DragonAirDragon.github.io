@@ -1,0 +1,433 @@
+// The demo keeps the settings profile in memory. Preview changes never touch the host OS.
+window.createSettings = function (root, api) {
+  const tabs = ['Graphics','Accessibility','Audio','Controls','Camera','Language']
+  const frames = ['F032','F001','F002','F006','F003','F007']
+  const values = {}
+  const row = (id,label,initial,help,extra = {}) => {
+    values[id] = initial
+    return {id,label,initial,help,...extra}
+  }
+  const choice = (id,label,items,i,help) => row(id,label,items[i],help,{items})
+  const scalar = (id,label,initial,help,min=0,max=100,step=5,decimal=false) =>
+    row(id,label,initial,help,{min,max,step,decimal})
+  const sensitivity = (id,label,help,mouse=false) =>
+    scalar(id,label,100,help,mouse?10:25,mouse?300:200,5,true)
+  const quality = ['Low','Medium','High','Epic']
+  const details = [
+    ['ViewDistance','View distance','How far away objects remain visible.'],
+    ['Shadows','Shadows','How clearly branches and grass cast shadows.'],
+    ['GlobalIllumination','Global illumination','Light reflected from nearby surfaces.'],
+    ['Reflections','Reflections','Detail in water and polished surfaces.'],
+    ['PostProcessing','Post-processing','The quality of bloom and lens effects.'],
+    ['Textures','Textures','Surface detail on characters and scenery.'],
+    ['Effects','Effects','Detail in smoke, sparks and spells.'],
+    ['Foliage','Foliage','The density of grass and small plants.'],
+    ['Shading','Shading','How materials respond to light.']
+  ].map(([id,label,help])=>choice(id,label,quality,3,help))
+  const graphics = [
+    choice('WindowMode','Window mode',['Fullscreen','Borderless','Windowed'],1,'Borderless uses the full desktop resolution.'),
+    choice('Resolution','Resolution',['1280 × 720','1600 × 900','1920 × 1080','2560 × 1440','3840 × 2160'],2,'Choose Fullscreen or Windowed to change the resolution.'),
+    row('VSync','VSync',false,'Match frames to the display to reduce tearing.'),
+    choice('FrameRateLimit','Frame rate limit',['30','60','120','144','Unlimited'],4,'Limit the number of frames drawn each second.'),
+    choice('OverallQuality','Overall quality',[...quality,'Custom'],3,'Set all nine detail levels together. Changing one creates a custom preset.'),
+    row('AutoDetect','Auto-detect','Review','Preview the recommended graphics preset.'),
+    choice('AntiAliasing','Anti-aliasing',['Off','FXAA','TAA','TSR'],3,'Smooth rough edges on branches and distant objects.'),
+    scalar('ResolutionScale','Resolution scale',100,'Lower the internal resolution to improve performance.',50),
+    ...details,
+    row('VolumetricFog','Volumetric fog',true,'Let light pass through layers of mist.'),
+    row('MotionBlur','Motion blur',true,'Soften the scene as the camera moves.'),
+    scalar('Brightness','Brightness',50,'Adjust the light in the darkest parts of the scene.',0,100,1),
+    row('Calibrate','Brightness calibration','Start','Adjust brightness until the left logo is barely visible.')
+  ]
+  const accessibility = [
+    scalar('ScreenFXIntensity','Screen effects',100,'Adjust flashes, darkening and camera shake.'),
+    scalar('FearPulseIntensity','Fear pulse',100,'Adjust the pulse at the edges of the screen when fear rises.'),
+    row('AntiMotionSickness','Reduce motion',false,'Reduce camera movement and motion effects.'),
+    row('CompanionLabels','Companion labels',false,'Show the names of nearby companions.'),
+    scalar('HUDScale','HUD scale',100,'Resize the indicators shown during play.',75,125),
+    choice('SubtitleSize','Subtitle size',['Small','Medium','Large'],1,'Change the size of dialogue subtitles.'),
+    row('SubtitleBackground','Subtitle background',true,'Add a dark wash behind dialogue.'),
+    choice('HoldMode','Hold mode',['Hold','Toggle'],0,'Hold the button or press once to start and again to stop.'),
+    row('ReduceFlashes','Reduce flashes',false,'Soften sudden changes in light.')
+  ]
+  const audio = [
+    scalar('MasterVolume','Master volume',100,'Adjust all sound together.'),
+    scalar('SFXVolume','Effects volume',100,'Footsteps, wildlife and combat sounds.'),
+    scalar('MusicVolume','Music volume',100,'The score during exploration and combat.'),
+    scalar('UIVolume','Interface volume',100,'Sounds when moving through menus.'),
+    scalar('VoiceVolume','Voice volume',100,'Dialogue and character voices.'),
+    row('Muted','Mute',false,'Silence all game audio.'),
+    row('MuteInBackground','Mute in background',false,'Silence the game when another window has focus.'),
+    row('Vibration','Vibration',true,'Feel impacts through the controller.')
+  ]
+  const camera = [
+    scalar('CameraHeight','Camera height',50,'How high the camera sits above Lunora.'),
+    scalar('CameraSide','Camera side',50,'Move the camera from shoulder to shoulder.'),
+    sensitivity('CameraYawSensitivity','Horizontal sensitivity','How fast the camera turns left and right.'),
+    sensitivity('CameraPitchSensitivity','Vertical sensitivity','How fast the camera tilts up and down.'),
+    sensitivity('AimYawSensitivity','Horizontal aim','Horizontal sensitivity while aiming.'),
+    sensitivity('AimPitchSensitivity','Vertical aim','Vertical sensitivity while aiming.'),
+    {...choice('PhotoSaveLocation','Save location',['Pictures','Videos','Desktop','Documents','Game data','Custom'],0,'Where Photo Mode stores pictures.'),section:'Photo Mode'},
+    row('PhotoBrowseFolder','Custom folder','Browse','Choose a folder for Photo Mode.'),
+    row('PhotoOpenFolder','Saved photos','View','Preview the current album.')
+  ]
+  const languages = [row('Language','Text language','English','English is the only language in this build.')]
+
+  // Tools/UI/setup_rebind.py groups conflicts by device and gameplay context.
+  const bindings = {
+    Gameplay:[
+      ['Move forward','W'],['Move back','S'],['Move left','A'],['Move right','D'],
+      ['Jump','Space',0],['Dodge','Q',1],['Attack','Mouse 1',7],['Block','G',5],
+      ['Interact','E',3],['Lock on','Mouse 3',11],['Draw or sheathe','4',14],
+      ['Focus an animal','Z',4],['Pets menu','V',12],['Weapon wheel','H',2],
+      ['Sprint (hold)','Shift'],['Sprint (toggle)',null,10],['Swim up','Space',0],
+      ['Swim down','C',6],['Retro Pulse','X',15]
+    ],
+    'Animal Focus':[['Talk','1',12],['Pet','2',2]],
+    'Lucid Rush':[['Left','B',14],['Right','E',15],['Down','T',13],['Up','X',12]],
+    Menus:[['Confirm','Enter',0],['Back','Esc',1],['Previous tab','Q',4],['Next tab','E',5],['Secondary','R',3]]
+  }
+  const invert = row('InvertY','Invert Y axis',false,'Reverse vertical camera movement.')
+  const devices = [
+    [sensitivity('MouseSensitivity','Mouse sensitivity','How fast the mouse turns the camera.',true),invert],
+    [sensitivity('GamepadSensitivity','Controller sensitivity','How fast the stick turns the camera.'),invert,
+      choice('GlyphStyle','Button icons',['Auto','Xbox','PlayStation'],0,'Choose the symbols shown on controller prompts.')]
+  ]
+  devices.forEach((list,d)=>{
+    for (const [group,actions] of Object.entries(bindings)) {
+      actions.filter(a=>a[d+1]!=null).forEach(([label,k,p],i)=>{
+        list.push(row(d+'_'+group+'_'+label,label,d?p:k,group,{bind:true,group,section:i===0?group:null}))
+      })
+    }
+  })
+  const $ = sel=>root.querySelector(sel)
+  const wrap = (x,n)=>(x%n+n)%n
+  const clamp = (x,a,b)=>Math.max(a,Math.min(x,b))
+  let page=0, deviceIndex=0, index=0, isPad=false, modal=null, timer, custom='Dreams'
+  function list(){return [graphics,accessibility,audio,devices[deviceIndex],camera,languages][page]}
+  function current(){return list()[index]}
+  function locked(r){return (r.id==='Resolution' && values.WindowMode==='Borderless') || r.id==='Language'}
+  function put(r,v){
+    values[r.id]=v
+    api.changed(r.id,r.step?v/100:v)
+  }
+  function preset(level){
+    put(graphics[4],level)
+    if(level!=='Custom') details.forEach(r=>put(r,level))
+  }
+  function glyph(n){
+    const ps = values.GlyphStyle==='PlayStation'
+    return (ps?['×','○','□','△','L1','R1','L2','R2','Share','Menu','L3','R3']:
+      ['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS'])[n] || ['↑','↓','←','→'][n-12]
+  }
+  function label(v){return v==null?'—':typeof v==='number'?glyph(v):v}
+  function hint(key,pad){
+    return `<kbd class="${isPad?'ls-pad':''}">${isPad?glyph(pad):key}</kbd>`
+  }
+  function button(action,name){return `<button data-action="${action}">${name}</button>`}
+  function prompts(){
+    $('.ls-tabs').innerHTML=button('prev',hint('Q',4))+tabs.map((name,i)=>
+      `<button data-page="${i}" aria-pressed="${page===i}">${name}</button>`).join('')+button('next',hint('E',5))
+    $('.ls-devices').hidden=page!==3
+    $('.ls-devices').innerHTML=hint('Tab',2)+['Keyboard & mouse','Controller'].map((name,i)=>
+      `<button data-device="${i}" aria-pressed="${i===deviceIndex}">${name}</button>`).join('')
+    $('.ls-help').innerHTML=(page===5?'':button('accept',hint('Enter',0)+' Select')+button('reset',hint('R',3)+' Reset page'))+
+      button('back',hint('Esc',1)+' Back')
+  }
+  function control(r){
+    const v=values[r.id]
+    if(r.bind) return `<kbd>${label(v)}</kbd>`
+    if(r.step) return `<input type="range" min="${r.min}" max="${r.max}" step="${r.step}" value="${v}" aria-label="${r.label}" style="--pct:${100*(v-r.min)/(r.max-r.min)}%"><span>${r.decimal?(v/100).toFixed(2):v+'%'}</span>`
+    if(typeof v==='boolean') return `<span>${v?'On':'Off'}</span><i class="ls-switch" data-on="${v}"></i>`
+    if(r.items) return `<i data-step="-1"></i><span>${v}</span><i data-step="1"></i>`
+    return v
+  }
+  function draw(){
+    prompts()
+    const area=$('.ls-list')
+    area.innerHTML=list().map((r,i)=>(r.section?`<div class="ls-group">${r.section}</div>`:'')+
+      `<div class="ls-row" data-row="${i}" aria-disabled="${locked(r)}" role="${r.step?'group':'button'}">
+        <span>${r.label}</span><div class="ls-value">${control(r)}</div></div>`).join('')
+    focus(index)
+    api.before(page===3 && deviceIndex?'F012':frames[page])
+  }
+  function focus(i,scroll=true){
+    index=i
+    $('.ls-row.ls-focus')?.classList.remove('ls-focus')
+    const el=$('[data-row="'+index+'"]')
+    el.classList.add('ls-focus')
+    if(scroll){
+      const box=$('.ls-list')
+      if(i===0) box.scrollTop=0
+      else if(el.offsetTop<box.scrollTop) box.scrollTop=el.offsetTop
+      else if(el.offsetTop+el.offsetHeight>box.scrollTop+box.clientHeight)
+        box.scrollTop=el.offsetTop+el.offsetHeight-box.clientHeight
+    }
+    preview()
+  }
+  function open(p,d=isPad?1:0){
+    page=wrap(p,tabs.length)
+    deviceIndex=d
+    index=0
+    draw()
+  }
+  function controller(active){
+    const points=[[259,124],[288,95],[230,95],[259,66],[77,41],[259,41],[77,16],[259,16],,,[77,95],[207,149],[130,124],[130,172],[106,148],[154,148]]
+    const marks=points.map(([x,y],i)=>{
+      const shoulder=i>=4&&i<=7, stick=i===10||i===11
+      return `<g transform="translate(${x} ${y})" class="${active===i?'ls-lit':''}">
+        ${shoulder?'<rect x="-24" y="-10" width="48" height="20" rx="8"/>':
+          '<circle r="'+(stick?22:i>11?11:14)+'"/>'}
+        ${stick?'<circle r="17"/>':''}<text y="5">${glyph(i)}</text></g>`
+    }).join('')
+    return `<svg class="ls-map" viewBox="0 0 336 232" aria-hidden="true">
+      <defs><linearGradient id="ls-pad-fill" x2="0" y2="1"><stop stop-color="#637596"/><stop offset="1" stop-color="#1b233f"/></linearGradient></defs>
+      <path d="M47 48Q64 34 110 46Q168 54 226 46Q272 34 289 48C311 65 332 181 322 211Q311 240 284 219L238 176Q219 188 193 181L143 181Q117 188 98 176L52 219Q25 240 14 211C4 181 25 65 47 48Z" fill="url(#ls-pad-fill)"/>
+      <path d="M31 216Q33 154 57 143M305 216Q303 154 279 143M126 88h13M197 88h13" stroke-linecap="round" fill="none" opacity=".6"/>
+      <path d="M172 64A13 13 0 1 0 181 81Q161 83 172 64" fill="#ffeac5" stroke="none"/>
+      ${marks}</svg>`
+  }
+  function keyboard(active){
+    const rows=[['Esc',...'1234567890'],[... 'QWERTYUIOP'],[...'ASDFGHJKL','Enter'],['Shift',...'ZXCVBNM','Ctrl'],['Space','Mouse 1','Mouse 2','Mouse 3']]
+    return '<div class="ls-keys">'+rows.map(keys=>'<div>'+keys.map(k=>
+      `<kbd class="${active===k?'ls-lit':''}">${k}</kbd>`).join('')+'</div>').join('')+'</div>'
+  }
+  function scene(r){
+    const v=values, id=r.id, level=Number((details.includes(r)?quality.indexOf(v[id]):quality.indexOf(v.OverallQuality)))
+    const blur=page===0?((100-v.ResolutionScale)/120 + (level<0?0:(3-level)*.083) + (id==='MotionBlur'&&v.MotionBlur ? .15 : 0)):0
+    const x=page===4?(50-v.CameraSide)*.22:0, y=page===4?(v.CameraHeight-50)*.18:0
+    const style=`transform:translate(${x}%,${y}%) scale(${page===4?1.32:1});filter:brightness(${.4+v.Brightness*.012}) blur(${blur}cqw)`
+    let overlay=''
+    if(page===1){
+      if(id.startsWith('Subtitle')) overlay=`<span class="ls-sub" style="font-size:${{Small:1.15,Medium:1.45,Large:1.8}[v.SubtitleSize]}cqw;background:${v.SubtitleBackground?'#060919cf':'transparent'}">Follow the moonlight.</span>`
+      else if(id==='HUDScale') overlay=`<span class="ls-mini" style="font-size:${v.HUDScale/50}cqw">${'<i></i>'.repeat(6)}</span>`
+      else if(id==='CompanionLabels'&&v.CompanionLabels) overlay='<span class="ls-companion">Companion</span>'
+      else if(id==='HoldMode') overlay=`<span class="ls-sub">${hint('E',3)} ${v.HoldMode==='Hold'?'Hold to interact':'Interact'}</span>`
+      else if(id==='FearPulseIntensity'||id==='ScreenFXIntensity') overlay=`<span class="ls-fear" style="opacity:${v[id]/100}"></span>`
+      else if(id==='ReduceFlashes'&&v.ReduceFlashes) overlay='<span class="ls-dim"></span>'
+    }
+    if(page===0&&id==='VolumetricFog'&&v.VolumetricFog) overlay='<span class="ls-fog"></span>'
+    if(page===2){
+      const volume=v.Muted?0:v.MasterVolume/100*(r.step&&id!=='MasterVolume'?v[id]/100:1)
+      overlay='<div class="ls-wave">'+Array.from({length:59},(_,i)=>
+        `<i style="height:${2+volume*(10+70*Math.sin(i*.27)**2*Math.cos(i*.72)**2)}%"></i>`).join('')+'</div>'
+    }
+    if(page===5) overlay='<span class="ls-sub">Follow the moonlight.</span>'
+    return `<div class="ls-scene ${page===0&&v.WindowMode==='Windowed'?'ls-window':''}"><div style="${style}"></div>${overlay}</div>`
+  }
+  function folder(){
+    return values.PhotoSaveLocation==='Custom'?custom:values.PhotoSaveLocation+' / Lunoris'
+  }
+  function preview(){
+    const r=current(), active=r.bind?values[r.id]:deviceIndex?11:null
+    const content=page===3?(deviceIndex?controller(active):keyboard(active)):scene(r)
+    const help=r.bind?r.group+'  ·  '+label(active):r.id.startsWith('Photo')?folder():
+      r.id==='WindowMode'?({Fullscreen:'Fill the display at the selected resolution.',Borderless:r.help,Windowed:'Play in a resizable window.'})[values.WindowMode]:r.help
+    $('.ls-preview').innerHTML=`${content}<div class="ls-title">${r.label}</div><div>${help}</div>`
+  }
+  function close(){
+    clearInterval(timer)
+    modal=null
+    $('.ls-overlay').hidden=true
+    draw()
+  }
+  function choose(i){
+    const {resolve}=modal
+    close()
+    resolve(i)
+  }
+  function ask(title,body,options,resolve,selected=0){
+    modal={resolve,options,selected}
+    const overlay=$('.ls-overlay')
+    overlay.hidden=false
+    overlay.innerHTML=`<div class="ls-title">${title}</div><div class="ls-message">${body}</div>
+      <div class="ls-options">${options.map((name,i)=>`<button data-option="${i}">${name}</button>`).join('')}</div>`
+    selectOption(selected)
+  }
+  function selectOption(i){
+    modal.selected=wrap(i,modal.options.length)
+    root.querySelectorAll('[data-option]').forEach((el,j)=>el.classList.toggle('ls-focus',j===modal.selected))
+  }
+  function confirmDisplay(old){
+    const end=Date.now()+15000
+    function revert(){
+      put(graphics[0],old.WindowMode)
+      put(graphics[1],old.Resolution)
+    }
+    ask('Keep display settings?',values.WindowMode+'  ·  '+values.Resolution+'<br>Reverting in <span class="ls-seconds">15</span> s',
+      ['Keep','Revert'],answer=>{if(answer!==0){revert();draw()}},1)
+    modal.undo=revert
+    timer=setInterval(()=>{
+      const left=Math.ceil((end-Date.now())/1000)
+      if(left<=0) choose(-1)
+      else $('.ls-seconds').textContent=left
+    },250)
+  }
+  function displayState(){return {WindowMode:values.WindowMode,Resolution:values.Resolution}}
+  function reset(){
+    const name=page===3?(deviceIndex?'controller':'keyboard and mouse'):tabs[page].toLowerCase()
+    ask('Restore defaults?',`Reset all ${name} settings?`,['Reset','Cancel'],answer=>{
+      if(answer!==0) return
+      const old=displayState()
+      list().forEach(r=>put(r,r.initial))
+      if(page===4) custom='Dreams'
+      draw()
+      if(old.WindowMode!==values.WindowMode||old.Resolution!==values.Resolution) confirmDisplay(old)
+    },1)
+  }
+  function capture(v){
+    const r=current(), old=values[r.id]
+    close()
+    if(old===v) return
+    const conflicts=list().filter(other=>other.bind && other.group===r.group && values[other.id]===v)
+    if(!conflicts.length){put(r,v);draw();return}
+    api.before('R002')
+    ask(r.label,`${label(v)} is already assigned to ${conflicts.map(c=>c.label).join(' and ')}.`,['Swap','Replace','Cancel'],answer=>{
+      if(answer!==0&&answer!==1) return
+      conflicts.forEach(c=>put(c,answer===0?old:null))
+      put(r,v)
+      draw()
+    })
+  }
+  function calibrate(delta){
+    modal.light=clamp(modal.light+delta,0,100)
+    const f=modal.light/100
+    $('.ls-sky').style.setProperty('--low',Math.pow(f,3))
+    $('.ls-sky').style.setProperty('--mid',.22+.78*f)
+    $('.ls-sky').style.setProperty('--high',.6+.8*f)
+    $('.ls-percent').textContent=modal.light+'%'
+    $('.ls-light').value=modal.light
+    $('.ls-light').style.setProperty('--pct',modal.light+'%')
+    modal.onLight(modal.light)
+  }
+  function adjust(step){
+    const r=current(), id=r.id, v=values[id]
+    if(locked(r)) return
+    if(r.bind){
+      api.before('R008')
+      ask(r.label,deviceIndex?'Press a controller button. View cancels.':'Press a key or mouse button. Esc cancels.',['Cancel'],()=>{})
+      modal.capture=true
+    }else if(id==='AutoDetect'){
+      ask('Recommended preset','High  ·  100% resolution scale  ·  TSR',['Apply','Cancel'],i=>{
+        if(i===0){preset('High');put(graphics[6],'TSR');put(graphics[7],100);draw()}
+      })
+    }else if(id==='Calibrate'){
+      api.before('F009')
+      ask('Brightness','The left logo should be barely visible and the right one bright.<div class="ls-sky"><i></i><i></i><i></i></div>'+
+        button('darker','‹')+'<input type="range" min="0" max="100" aria-label="Brightness" class="ls-light">'+button('lighter','›')+'<span class="ls-percent"></span>', ['Apply','Cancel'],i=>{
+          if(i===0){put(graphics.find(r=>r.id==='Brightness'),light);draw()}
+        })
+      let light=values.Brightness
+      modal.onLight=v=>{light=v}
+      modal.light=values.Brightness
+      calibrate(0)
+    }else if(id==='PhotoBrowseFolder'){
+      const albums=['Dreams','Landscapes','Portraits']
+      ask('Custom folder','Pictures / Lunoris',albums.concat('Cancel'),i=>{
+        if(albums[i]){custom=albums[i];put(camera[6],'Custom');draw()}
+      })
+    }else if(id==='PhotoOpenFolder'){
+      ask(folder(),scene(r),['Back'],()=>{})
+    }else{
+      const old=displayState()
+      const next=r.items?r.items[wrap(r.items.indexOf(v)+step,r.items.length)]:
+        r.step?clamp(v+r.step*step,r.min,r.max):!v
+      if(id==='OverallQuality') preset(next)
+      else put(r,next)
+      if(details.includes(r)) put(graphics[4],details.every(d=>values[d.id]===next)?next:'Custom')
+      if(id==='WindowMode'&&next==='Borderless') put(graphics[1],graphics[1].initial)
+      draw()
+      if(id in old) confirmDisplay(old)
+    }
+  }
+  function act(action){
+    if(modal){
+      if(action==='back') choose(-1)
+      else if(action==='accept') choose(modal.selected)
+      else if(modal.onLight&&['left','right','darker','lighter'].includes(action)){
+        calibrate(action==='left'||action==='darker'?-5:5)
+      }else if(['up','down','left','right'].includes(action)) selectOption(modal.selected+(['up','left'].includes(action)?-1:1))
+      return
+    }
+    switch(action){
+      case 'prev': case 'next': open(page+(action==='next'?1:-1));break
+      case 'device': if(page===3)open(3,1-deviceIndex);break
+      case 'up': case 'down': focus(wrap(index+(action==='up'?-1:1),list().length));break
+      case 'accept':case 'left': case 'right':adjust(action==='left'?-1:1);break
+      case 'reset': if(page!==5)reset();break
+      case 'back': api.back();break
+    }
+  }
+  function key(e){
+    if(modal?.capture){
+      if(e.repeat) return true
+      if(e.key==='Escape') choose(-1)
+      else if(!deviceIndex && /^[a-zA-Z0-9]+$/.test(e.code))
+        capture(e.code.replace(/^(Key|Digit)/,'').replace(/^(Shift|Control|Alt)(Left|Right)$/,'$1').replace(/^Control$/,'Ctrl'))
+      return true
+    }
+    const action=({KeyQ:'prev',KeyE:'next',Tab:'device',KeyR:'reset',Escape:'back',ArrowUp:'up',ArrowDown:'down',
+      ArrowLeft:'left',ArrowRight:'right',Enter:'accept',Space:'accept'})[e.code]
+    if(!action||action==='device'&&page!==3)return false
+    if(!e.repeat||action==='up'||action==='down'||(!modal&&current().step&&['left','right'].includes(action))) act(action)
+    return true
+  }
+  function pad(i){
+    if(modal?.capture){
+      if(i===8||(!deviceIndex&&i===1))choose(-1)
+      else if(deviceIndex&&i>=0&&i!==9&&i<16)capture(i)
+      return i!==9
+    }
+    const action=['accept','back','device','reset','prev','next',,,,,,,'up','down','left','right'][i]
+    if(!action)return false
+    act(action)
+    return true
+  }
+  root.innerHTML=`<div class="ls-tabs"></div><div class="ls-devices" hidden></div>
+    <div class="ls-list"></div><div class="ls-preview"></div><div class="ls-help"></div>
+    <div class="ls-overlay" role="dialog" aria-modal="true" hidden></div>`
+  root.addEventListener('contextmenu',e=>e.preventDefault())
+  root.addEventListener('auxclick',e=>{
+    if(modal?.capture&&!deviceIndex&&[1,2].includes(e.button))capture(e.button===1?'Mouse 3':'Mouse 2')
+  })
+  root.addEventListener('click',e=>{
+    const btn=e.target.closest('button')?.dataset, el=e.target.closest('[data-row]')
+    if(modal){
+      if(btn?.option!=null)choose(+btn.option)
+      else if(btn?.action)act(btn.action)
+      else if(modal.capture&&!deviceIndex)capture('Mouse 1')
+    }else if(btn?.page!=null)open(+btn.page)
+    else if(btn?.device!=null)open(3,+btn.device)
+    else if(btn?.action)act(btn.action)
+    else if(el){
+      focus(+el.dataset.row,false)
+      if(!current().step)adjust(Number(e.target.dataset.step)||1)
+    }
+  })
+  root.addEventListener('pointermove',e=>{
+    if(e.pointerType!=='mouse'||e.buttons||(!e.movementX&&!e.movementY)) return
+    const el=e.target.closest('[data-row]'), opt=e.target.closest('[data-option]')
+    if(modal&&opt)selectOption(+opt.dataset.option)
+    else if(!modal&&el&&index!==+el.dataset.row)focus(+el.dataset.row,false)
+  })
+  root.addEventListener('input',e=>{
+    if(modal?.onLight){calibrate(+e.target.value-modal.light);return}
+    const el=e.target.closest('[data-row]')
+    if(!el||modal)return
+    const slider=e.target, v=+slider.value
+    focus(+el.dataset.row,false)
+    const r=current()
+    put(r,v)
+    slider.style.setProperty('--pct',100*(v-r.min)/(r.max-r.min)+'%')
+    slider.nextElementSibling.textContent=r.decimal?(v/100).toFixed(2):v+'%'
+    preview()
+  })
+  return {
+    key,pad,
+    glyph,
+    binding(pad,action){return label(values[Number(pad)+'_Gameplay_'+action])},
+    device(p){isPad=p;prompts()},
+    enter(){isPad=api.padMode();open(0)},
+    leave(){clearInterval(timer);modal?.undo?.();modal=null;$('.ls-overlay').hidden=true}
+  }
+}

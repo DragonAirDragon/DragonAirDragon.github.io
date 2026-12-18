@@ -30,7 +30,7 @@ body:has(#compare:not(.solo)):not(.expanded){display:grid;align-content:center}
 #original::backdrop{background:#040410ee}
 #original button{cursor:zoom-out;aspect-ratio:16/9}
 #original img,#oldImg{position:absolute;width:100.6%;height:104.6%;left:-.3%;top:-4.2%}
-#original img.home,#oldImg.home{width:105.2%;height:105.2%;left:-2.6%;top:-4.55%}
+#original img.home,#oldImg.home{width:100.6%;left:-.3%;height:104.9%;top:-4.55%}
 #original img.day,#oldImg.day{width:100%;height:100%;left:0;top:0}
 .solo .before,.solo .meta,.expanded .before,.expanded .meta{display:none}
 .solo .pair,.expanded .pair{display:block}
@@ -72,3 +72,45 @@ body:has(#compare:not(.solo)):not(.expanded){display:grid;align-content:center}
 .expanded header{position:fixed;right:4px;top:4px;width:auto;z-index:5;height:auto}
 .expanded nav,.expanded #actions button:not(#full),.expanded .hudPanel{display:none}
 @media(prefers-reduced-motion:reduce){.load i{animation:none}}
+nav{gap:clamp(11px,2.1vw,38px)}
+header{column-gap:7px}
+main.pausing{--room:136px}
+main:not(.solo) #pauseLooks{width:calc(50% - .7vw);margin-left:auto}
+#pauseLooks{justify-content:center;gap:clamp(9px,2vw,32px);padding-top:12px}
+#pauseLooks button:is(:hover,[aria-pressed=true]){color:#ffe8b7;border-color:#ffc978}
+.meta{justify-content:flex-start;gap:9px}
+#openOld{margin-left:auto}
+.meta button:not(#openOld){border:0;background:transparent;padding:3px 1px;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
+.meta button[aria-pressed=false]{opacity:.64}
+.meta button:not(:disabled):hover,.meta:has(#unity:not([hidden])) [aria-pressed=true]{color:#ffdc9b}
+.meta button:disabled{cursor:default}
+#oldImg.photo,#original img.photo{top:-3.9%;height:104%}
+#exitTitle button{display:grid;place-content:center;place-items:center;gap:4cqw;width:100%;height:100%;font:600 2.4cqw Dream;background:#0a0824b0;backdrop-filter:blur(.5cqw)}
+#exitTitle img{width:34cqw}
+#stage:focus{outline:none}
+#hud.immersive :is(.task,.keyline){display:none}
+#hud :is(.stats,.instrument){scale:var(--hudScale,1);transform-origin:top left}
+#hud :is(.task,.orb){scale:var(--hudScale,1);transform-origin:top left}
+#hud .orb{transform-origin:top right}
+#hud .bark.unshaded:before{display:none}
+#hud .bark.unshaded{background:none}
+#stage :is(#hud,#pause){filter:brightness(var(--brightness,1))}
+#stage.reduceFlashes :is(.pv-motes,.iceShard,.gm-sparks){visibility:hidden}
+#stage.reduceFlashes .pulseTrace{filter:none}
+@media(max-width:850px) and (orientation:portrait){
+ main:not(.solo) #pauseLooks{width:100%}
+}
+@media(max-width:850px),(max-height:500px){
+ header{flex-wrap:wrap;height:auto;min-height:44px;row-gap:0}
+ nav{height:auto;gap:clamp(8px,2vw,15px)}
+ nav a{font-size:clamp(13px,3.8vw,18px)}
+ #actions{margin-left:auto;gap:1px}
+ #actions button{width:30px;height:31px;padding:5px}
+}
+@media(max-width:570px){
+ nav{justify-content:space-between;width:100%}
+ nav a{font-size:clamp(12px,3.5vw,17px)}
+ #pauseLooks button{font-size:clamp(13px,4.2vw,18px)}
+}
+@media(max-width:360px){nav{flex-wrap:wrap;row-gap:0}}
+.expanded #pauseLooks{display:none}

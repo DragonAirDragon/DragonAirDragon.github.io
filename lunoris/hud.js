@@ -486,5 +486,5 @@ function mountDreamHUD(root, panel, focused){
  const first=focused&&requested>=0?requested:0;
  if(focused&&formats[first].includes(params.get('hope')))positions[first]=params.get('hope');
  sync();select(first);requestAnimationFrame(tick);
- return {handle,step,change,changeHope,changeShape,play,stop,takeHit};
+ return {handle,step,change,changeHope,changeShape,play,stop,takeHit,respawn(){manual(0,100);manual(1,0);remember()}};
 }

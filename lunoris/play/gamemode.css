@@ -1,0 +1,141 @@
+#gamemode {
+  overflow: hidden;
+  background: #0c0b21;
+  font-family: Story, serif;
+}
+#gamemode .gm-sky,
+#gamemode .gm-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#gamemode .gm-sky {
+  background: radial-gradient(circle at 74% 40%, #ffe6bf, #ccacdb 15%, #483969 15.1%, transparent 36%), linear-gradient(#10172b,#302650 70%,#100e23);
+}
+#gamemode canvas {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+#gamemode canvas:active {cursor: grabbing}
+#gamemode .gm-still {
+  position: absolute;
+  left: 57%;
+  top: 12%;
+  width: 32%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fae7bc;
+  box-shadow: 0 0 8cqw #fce6cea3;
+}
+#gamemode .gm-still img {
+  position: absolute;
+  left: -29%;
+  top: -11%;
+  width: 164%;
+  opacity: .8;
+  mix-blend-mode: multiply;
+}
+#gamemode .gm-still::after {
+  position: absolute;
+  content: "";
+  inset: -4%;
+  border-radius: inherit;
+  background: #181733cf;
+  transform: translate(-76%, 52%);
+  filter: blur(1.2cqw);
+  transition: transform .75s;
+}
+#gamemode .gm-still.crescent::after {transform: translate(-17%, 9%)}
+#gamemode .gm-sky::after {
+  background: linear-gradient(90deg, #08091abd, #0d0a22a3 31%, transparent 59%),
+              linear-gradient(0deg, #07071bef, transparent 20%);
+}
+#gamemode .gm-panel {
+  position: absolute;
+  top: 18%;
+  left: 8.2%;
+  width: 39%;
+  text-shadow: 0 .11cqw .47cqw #080820;
+}
+#gamemode h2 {
+  margin: 0 0 5cqw;
+  font: 500 5.2cqw/1.1 Dream, serif;
+  letter-spacing: .06cqw;
+  color: #fff3dc;
+}
+#gamemode .gm-panel p::before {
+  display: block;
+  content: "";
+  height: max(.08cqw, 1px);
+  width: 32cqw;
+  background: linear-gradient(90deg, #ddbd86b3, transparent);
+  margin-bottom: 1.65cqw;
+}
+#gamemode .gm-choice {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 5.7cqw;
+  padding-left: 1.2cqw;
+  display: flex;
+  gap: 1.35cqw;
+  align-items: center;
+  color: #faf4ff;
+  font: 600 3.25cqw/1 Dream, serif;
+  letter-spacing: .065cqw;
+  transition: color .22s;
+}
+#gamemode .gm-choice + .gm-choice {margin-top: .55cqw}
+#gamemode .gm-choice::before {
+  content: "";
+  position: absolute;
+  inset: -.65cqw 2cqw -.65cqw -1.6cqw;
+  z-index: -1;
+  background: linear-gradient(97deg, #ffeda9, #ffdfa0 62%, #e29656);
+  mask: var(--wash) center / 100% 100% no-repeat;
+  opacity: 0;
+  transform: scaleX(.78);
+  transform-origin: left center;
+  transition: opacity .2s, transform .33s ease-out;
+}
+#gamemode .gm-choice[aria-disabled=true] {
+  color: #b6adc7;
+  cursor: default;
+}
+#gamemode .gm-choice[aria-pressed=true] {
+  color: #291d31;
+  text-shadow: none;
+}
+#gamemode .gm-choice[aria-pressed=true]::before {opacity: 1; transform: scaleX(1)}
+#gamemode .gm-choice svg {width: 2.45cqw; fill: currentColor}
+#gamemode .gm-lock {display: none}
+#gamemode.gm-locked .gm-lock {
+  display: inline-flex;
+  gap: .35cqw;
+  font: 500 1.54cqw/1 Story, serif;
+  align-items: center;
+  letter-spacing: 0;
+  margin-top: .38cqw;
+}
+#gamemode .gm-lock svg {width: 1.73cqw}
+#gamemode .gm-panel p {
+  color: #e0dceb;
+  font: 400 1.79cqw/1.55 Story, serif;
+  margin: 2.45cqw 0 0;
+  max-width: 35cqw;
+}
+#gamemode .keyline {
+  inset: auto 5.2% 5.2% 8.2%;
+  font-size: 1.52cqw;
+  gap: 2.6cqw;
+}
+#gamemode .keyline button {white-space: nowrap; padding: .35cqw 0}
+#gamemode .keyline button:disabled {opacity: .45; cursor: default; color: inherit}
+#gamemode .gm-preview {margin-right: auto; order: -1}
+#gamemode .gm-preview kbd {background: #ffe4a7}
+@media (prefers-reduced-motion: reduce) {
+  #gamemode .gm-choice, #gamemode .gm-choice::before, #gamemode .gm-still::after {transition: none}
+}
