@@ -390,7 +390,7 @@ window.createSettings = function (root, api) {
       if(e.repeat) return true
       if(e.key==='Escape') choose(-1)
       else if(!deviceIndex && /^[a-zA-Z0-9]+$/.test(e.code))
-        capture(e.code.replace(/^(Key|Digit)/,'').replace(/^(Shift|Control|Alt)(Left|Right)$/,'$1').replace(/^Control$/,'Ctrl'))
+        capture(keys.fromCode(e.code))
       return true
     }
     const action=({KeyQ:'prev',KeyE:'next',Tab:'device',KeyR:'reset',Escape:'back',ArrowUp:'up',ArrowDown:'down',
@@ -422,7 +422,7 @@ window.createSettings = function (root, api) {
   root.addEventListener('auxclick',e=>{
     if(!modal?.capture||deviceIndex||![1,2,3,4].includes(e.button))return
     e.preventDefault()
-    capture(['','Mouse 3','Mouse 2','Mouse 4','Mouse 5'][e.button])
+    capture(keys.mouseButton(e.button))
   })
   root.addEventListener('click',e=>{
     const btn=e.target.closest('button')?.dataset, el=e.target.closest('[data-row]')

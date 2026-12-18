@@ -22,8 +22,21 @@
 #pause .pv-list button{width:100%;position:relative}
 #pause .pv-list button:nth-child(5){margin-top:1.55cqw}
 #pause .pv-list button[aria-pressed=true],#pause .pv-confirm button[aria-pressed=true]{color:#fffce6;transform:scale(1.17);text-shadow:0 0 1.7cqw #e3a9ff,0 0 .45cqw #ffe3b86e}
-.pv-progress{position:absolute;right:5.7%;top:17%;width:26%;text-align:center}
-.pv-moon{width:7.7cqw;height:7.7cqw;border-radius:50%;margin:0 auto 1.6cqw;background:radial-gradient(circle at 75% 23%,#fdfbef9c,transparent 74%),var(--pv-texture,none) 55% 48%/164% 123%,#fff4d2;box-shadow:0 0 1.3cqw #efeaff77,0 0 5cqw #b5c5fc77,inset 1.6cqw -.48cqw 1.6cqw #223064dd;filter:sepia(.13)}
+.pv-progress{position:absolute;text-align:center}
+/* Keep the title level with Resume and the counters clear of Centric, with or without the moon. */
+#pause[data-look="0"] .pv-progress{right:5.7%;top:32.35%;width:22.8%}
+#pause[data-look="0"] .pv-moon{position:absolute;bottom:100%;left:50%;translate:-50% 0}
+.pv-moon{--light:#ffeccd;--cloud:#a4caf2;--dark:#455288;width:9.6cqw;aspect-ratio:1;border-radius:50%;margin:0 auto 1.6cqw;box-shadow:0 0 1.4cqw color-mix(in srgb,var(--cloud) 52%,transparent),0 0 4cqw color-mix(in srgb,var(--cloud) 30%,transparent);background:radial-gradient(circle at 66% 27%,var(--light),var(--cloud) 44%,var(--dark) 77%)}
+.pv-moon[data-sky=Nightmare]{--light:#ff9b88;--cloud:#a33c72;--dark:#180e35}
+.pv-moon[data-sky=ELAR]{--light:#e7fffd;--cloud:#66d5d6;--dark:#12567c}
+.pv-moon[data-sky=Gardens]{--light:#ffed9d;--cloud:#bcd677;--dark:#137360}
+.pv-moon canvas{position:static;display:block;width:100%;height:auto;aspect-ratio:1;border-radius:50%}
+#compare.pausing{--room:177px}
+#pauseLooks .pv-controls{display:flex;flex:0 0 100%;justify-content:center;align-items:center;gap:clamp(7px,1vw,18px);flex-wrap:wrap}
+#pauseLooks .pv-controls button{font:500 clamp(11px,1.1vw,16px)/1.3 Story,serif}
+#pauseLooks .pv-controls button:first-child{min-width:5.8em;padding-inline:.5em;border:1px solid #ffffff24;border-radius:4px}
+#pauseLooks .pv-controls button:first-child[aria-pressed=true]{background:#e8c89c14;border-color:#e8c89c6b}
+#compare #pauseLooks{row-gap:4px}
 .pv-progress h2{color:#ffebc1;font:600 2.75cqw/1.1 Dream;white-space:nowrap;margin:0 0 1.15cqw}
 .pv-progress h2:after{content:"";display:block;width:100%;height:1px;margin-top:1.4cqw;background:linear-gradient(90deg,transparent,#e0d1b785,transparent)}
 .pv-metrics>div{display:flex;align-items:center;font-size:1.59cqw;gap:.45cqw;position:relative}
@@ -32,7 +45,13 @@
 .pv-metrics i{height:4.58cqw;width:4.11cqw;display:grid;place-items:center}
 .pv-metrics :is(img,svg){display:block;width:78%;height:auto;object-fit:contain;filter:drop-shadow(0 0 .55cqw #c8b9fa57)}
 .pv-metrics div:first-child img{width:100%;transform:scale(1.22);background:radial-gradient(circle,#ffe2936b 13%,#ffb631b8 24%,#ffea97d9 28%,#ffb1232b 33%,transparent 47%);mask-image:radial-gradient(circle,#000 34%,transparent 69%)}
-.pv-metrics div:nth-child(2) img{transform:scale(1.25)}
+.pv-echo{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:1;transform:scale(1.22);isolation:isolate;filter:drop-shadow(0 0 .4cqw #a993fd9e)}
+.pv-metrics .pv-echo img{width:100%;filter:grayscale(1) contrast(1.6);mask-image:radial-gradient(circle,#000 34%,transparent 59%)}
+.pv-echo:before,.pv-echo:after{content:'';position:absolute;inset:27%;border-radius:50%}
+.pv-echo:before{background:conic-gradient(#73bfff,#b48df6,#ff8cbf,#ffac69,#7ddcfe,#73bfff);animation:pv-prism 11s linear infinite;mix-blend-mode:multiply;z-index:1}
+.pv-echo:after{z-index:2;background:radial-gradient(circle at 30% 23%,#fff 0%,#ffffff9c 6%,transparent 21%),radial-gradient(circle at 51% 47%,#fff7 4%,transparent 41%,#3d1c6b3b 54%,#fff8 68%,transparent 70%);box-shadow:inset 0 0 0 .075cqw #e3f7ffdf,0 0 .26cqw #b1dbf587}
+@keyframes pv-prism{to{rotate:1turn}}
+#pause .pv-metrics div:last-child svg{width:69%;filter:drop-shadow(0 0 .42cqw #f7af746b)}
 #pause .keyline{left:auto;right:5.3%;bottom:5%;gap:2.1cqw;font-size:1.49cqw}
 #pause .keyline button{padding:.32cqw;text-shadow:0 .08cqw .33cqw #000}
 #pause[data-look="1"] .pv-world{filter:hue-rotate(-48deg) saturate(.72) brightness(1.16)}
@@ -41,9 +60,9 @@
 #pause[data-look="1"] .pv-garden{display:block}
 #pause[data-look="1"] .pv-motes{mask-image:none;color:#fff09d}
 #pause[data-look="1"] :is(.pv-mark,.pv-list){left:70%;width:23%}
-#pause[data-look="1"] .pv-progress{left:8%;top:27%;width:27%;right:auto}
+#pause[data-look="1"] .pv-progress{left:8%;top:48%;width:27%;translate:0 -50%}
 #pause[data-look="1"] .pv-progress:before{position:absolute;content:"";inset:-65% -42% -72%;z-index:-1;background:radial-gradient(ellipse,#041924ed 15%,#021b2aad 38%,transparent 69%)}
-#pause[data-look="1"] .pv-progress h2:after,#pause[data-look="1"] .pv-moon,#pause[data-look="2"] .pv-moon,#pause[data-look="2"] .pv-progress h2{display:none}
+#pause[data-look="1"] .pv-progress h2:after,#pause[data-look="2"] .pv-progress h2{display:none}
 #pause[data-look="1"] .pv-metrics{display:flex;justify-content:space-between}
 #pause[data-look="1"] .pv-metrics>div{flex-direction:column;gap:0;min-width:30%}
 #pause[data-look="1"] .pv-metrics b{margin:auto;order:1}
@@ -61,9 +80,10 @@
 #pause[data-look="2"] .pv-list{top:29%}
 #pause[data-look="2"] .pv-list button{text-align:center;line-height:4.23cqw;font-size:1.98cqw;transform-origin:center}
 #pause[data-look="2"] .pv-list button[aria-pressed=true]{text-shadow:0 0 1.7cqw #f9d5a5,0 0 .45cqw #ffe3b86e}
-#pause[data-look="2"] .pv-progress{right:auto;left:4%;bottom:3.4%;top:auto;width:auto}
+#pause[data-look="2"] .pv-progress{left:4%;bottom:3.4%}
+#pause[data-look="2"] .pv-moon{margin-bottom:1cqw;width:7.9cqw}
 #pause[data-look="2"] .pv-metrics{display:flex;align-items:center;gap:2cqw}
-#pause[data-look="2"] .pv-metrics span{display:none}
+#pause[data-look="2"] .pv-metrics>div>span{display:none}
 #pause[data-look="2"] .pv-metrics i{height:3.9cqw;width:3.2cqw}
 #pause .pv-confirm{display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse,#080b20dc,#08081bc2);backdrop-filter:blur(.7cqw);animation:pv-rise .19s ease-out}
 #pause .pv-confirm h2{font:600 3.5cqw Dream;margin:0 0 3cqw}
@@ -76,3 +96,4 @@
 .pv-composition{position:absolute;inset:0 0;background-image:linear-gradient(to right,transparent calc(100% - 1px),#ffffff4d 0),linear-gradient(to bottom,transparent calc(100% - 1px),#ffffff4d 0);background-size:33.333% 33.333%}
 #pause .pv-photo .keyline{justify-content:center;left:4%;right:4%}
 @media(prefers-reduced-motion:reduce){#pause *{transition:none!important;animation:none!important}}
+.reduceFlashes #pause .pv-echo:before,.reduceFlashes #pause .pv-echo:after{animation:none}

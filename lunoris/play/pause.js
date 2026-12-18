@@ -52,8 +52,9 @@ window.createPause = function(root,api,bar) {
     <use href="#pv-bough" transform="translate(-57 938) scale(.92 -.97)" opacity=".69"/>
     <use href="#pv-bough" transform="translate(1640 927) scale(-.47 -.54)" opacity=".66"/>
   </svg>`;
-  const mystery=`<svg viewBox="0 0 56 56" aria-hidden="true"><path fill="#f3e5ff" d="M26 26C17 12 3 6 3 13Q3 30 17 31Q6 39 15 46Q21 50 26 33L27 40Q28 44 29 40L30 33Q35 50 41 46Q50 39 39 31Q53 30 53 13C53 6 39 12 30 26L28 21Z"/><path d="M28 29Q27 20 21 17M28 29Q29 20 35 17" stroke="#f6e8ff" fill="none"/></svg>`;
-  const metrics=[['Lucid Orbs','<img src="ColleactableOrb.webp" alt="">'],['Echo Lights','<img src="EchoShard.webp" alt="">'],['Mysteries',mystery]];
+  const mystery=`<svg viewBox="0 0 56 56" aria-hidden="true"><path fill="#ffeac1" d="M26 35C25 27 35 24 35 16Q35 7 28 7C22 7 20 11 22 15C24 22 13 22 14 15C15 7 22 4 29 4C38 4 43 9 43 16C43 26 29 26 29 35Q28 39 26 35Z"/><circle fill="#fff3d4" cx="27.5" cy="46" r="4.3"/></svg>`;
+  const orb='<img src="ColleactableOrb.webp" alt="">';
+  const metrics=[['Lucid Orbs',orb],['Echo Lights','<span class="pv-echo">'+orb+'</span>'],['Mysteries',mystery]];
   root.innerHTML=`<img class="pv-world" alt=""><div class="pv-scene">
     <div class="pv-shade"></div><div class="pv-haze"></div>${garden}
     <div class="pv-motes">${mist}</div>
@@ -61,7 +62,7 @@ window.createPause = function(root,api,bar) {
       <div class="pv-mark"><img src="logo.png" alt="Lunoris"><span>Chapter I</span></div>
       <div class="pv-list">${actions.map(a=>`<button>${a}</button>`).join('')}</div>
       <section class="pv-progress" aria-label="Level progress">
-        <div class="pv-moon"></div><h2></h2>
+        <div class="pv-moon" hidden aria-hidden="true"><canvas width="288" height="288"></canvas></div><h2></h2>
         <div class="pv-metrics">${metrics.map(([n,art])=>`<div><i>${art}</i><span>${n}</span><b></b></div>`).join('')}</div>
       </section>
       <div class="keyline pv-keys"></div>
@@ -74,6 +75,41 @@ window.createPause = function(root,api,bar) {
   bar.innerHTML=designs.map((d,i)=>`<button title="${i+1}">${d}</button>`).join('');
   const variants=[...bar.children],buttons=$$('.pv-list button'),options=$$('.pv-confirm button');
   const world=$('.pv-world'),scene=$('.pv-scene'), shot=$('.pv-photo');
+  const worlds=['Dream','Nightmare','ELAR','Gardens'];
+  const headings=['The First Path','Nightmare Pockets','ELAR','Gardens'];
+  const moon=$('.pv-moon'), progressCard=$('.pv-progress');
+  let sky=worlds.findIndex(n=>n.toLowerCase()===new URLSearchParams(location.search).get('moon'));
+  let enabled=sky>=0, drawMoon;
+  const controls=document.createElement('div');
+  controls.className='pv-controls';
+  controls.innerHTML=`<button title="Toggle moon (M / L3)" aria-label="Show moon"></button>`+
+    worlds.map(n=>`<button title="Moon world (N / R3)">${n}</button>`).join('');
+  bar.append(controls);
+  const [toggle,...presets]=controls.children;
+  function displayMoon(){
+    const active=enabled&&!progressCard.hidden&&!photo&&!root.hidden;
+    moon.hidden=!active;
+    $('.pv-progress h2').textContent=headings[enabled?sky:api.progress().day?0:1];
+    toggle.textContent=enabled?'Moon on':'Moon off';
+    toggle.setAttribute('aria-pressed',String(enabled));
+    presets.forEach((b,i)=>b.setAttribute('aria-pressed',String(enabled&&sky===i)));
+    if(active){
+      moon.dataset.sky=worlds[sky];
+      drawMoon??=window.createPauseMoon?.($('canvas'))||(()=>{});
+    }
+    drawMoon?.(active?sky:-1);
+  }
+  function chooseMoon(i){
+    if(confirm>=0||photo)return;
+    enabled=i>=0;
+    if(enabled)sky=i;
+    if(progressCard.hidden)document.getElementById('save').click();
+    else displayMoon();
+    look(variant);
+    root.parentElement.focus({preventScroll:true});
+  }
+  toggle.onclick=()=>chooseMoon(enabled?-1:sky>=0?sky:api.progress().day?0:1);
+  presets.forEach((b,i)=>b.onclick=()=>chooseMoon(i));
   const filters=[['Original','none'],['Moonlight','saturate(.55) hue-rotate(-22deg) brightness(1.2)'],['Ember','sepia(.7) saturate(1.55)'],['Silver','grayscale(1) contrast(1.15)']];
   let lens=0, zoom=1, x=0, y=0, drag;
   function compose(){
@@ -93,6 +129,7 @@ window.createPause = function(root,api,bar) {
   function frame(on){
     photo=on;hidden=false;drag=null;scene.hidden=on;shot.hidden=!on;
     root.classList.toggle('is-photo',on);bar.hidden=on;
+    displayMoon();
     api.before(on?'W008':'D004');
     if(on){lens=x=y=0;zoom=1;compose()}
     else {world.style.transform='';world.style.filter=''}
@@ -115,6 +152,8 @@ window.createPause = function(root,api,bar) {
       const url=new URL(location.href);
       if(variant)url.searchParams.set('pause',slugs[variant]);
       else url.searchParams.delete('pause');
+      if(enabled)url.searchParams.set('moon',worlds[sky].toLowerCase());
+      else url.searchParams.delete('moon');
       if(url.href!==location.href)history.replaceState(null,'',url);
     }
   }
@@ -127,6 +166,7 @@ window.createPause = function(root,api,bar) {
     $('.pv-confirm').hidden=i<0;
     $('.pv-body').inert=i>=0;
     root.classList.toggle('is-asking',i>=0);
+    bar.inert=i>=0;
     $('#pv-question').textContent=ask[index];
     options[1].textContent=actions[index];
     options.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
@@ -145,6 +185,8 @@ window.createPause = function(root,api,bar) {
     else if(op==='select')act();
     else if(op==='resume')confirm>=0?dialog(-1):api.go('hud');
     else if(confirm>=0){if(['left','right','up','down'].includes(op))dialog(1-confirm)}
+    else if(op==='moon')toggle.click();
+    else if(op==='sky')chooseMoon((sky+1)%worlds.length);
     else if(op==='up'||op==='down')highlight(index+(op==='up'?-1:1));
     else if(op==='left'||op==='right')look(variant+(op==='left'?-1:1));
     else if(/^[123]$/.test(op))look(+op-1);
@@ -182,8 +224,9 @@ window.createPause = function(root,api,bar) {
     const {day,orbs,show}=api.progress();
     world.src=day?'frames/A037.webp':'frames/W001.webp';
     root.classList.toggle('is-day',day);
-    $('.pv-progress').hidden=!show;
-    $('.pv-progress h2').textContent=day?'The First Path':'Nightmare Pockets';
+    progressCard.hidden=!show;
+    controls.hidden=!show;
+    displayMoon();
     $$('.pv-metrics b').forEach((el,i)=>{
       const [have,total]=[[orbs,Math.max(24,orbs)],[2,5],[1,3]][i];
       el.innerHTML=`${have}<em> / ${total}</em>`;
@@ -194,20 +237,19 @@ window.createPause = function(root,api,bar) {
     enter(previous){
       highlight(previous==='settings'?1:0);dialog(-1);
       frame(false);progress();look(variant);prompts();
-      if(!root.style.getPropertyValue('--pv-texture'))api.assets().then(a=>root.style.setProperty('--pv-texture','url('+a.moon+')')).catch(()=>{});
     },
-    leave(){bar.hidden=true;drag=null},
+    leave(){bar.hidden=true;drag=null;drawMoon?.(-1)},
     device:prompts,
     progress,
     key(e){
       const k=e.key.toLowerCase();
       const op=({arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right',w:'up',s:'down',a:'left',d:'right',enter:'select',' ':'select',escape:'resume',
-        '1':'1','2':'2','3':'3',f:'filter',h:'hide','+':'in','=':'in','-':'out'})[k];
-      if(e.repeat&&['select','resume','hide','filter'].includes(op))return true;
+        '1':'1','2':'2','3':'3',m:'moon',n:'sky',f:'filter',h:'hide','+':'in','=':'in','-':'out'})[k];
+      if(e.repeat&&['select','resume','hide','filter','moon','sky'].includes(op))return true;
       return input(op);
     },
     pad(i){
-      return input(({0:photo?'hide':'select',1:'resume',2:'filter',3:'hide',6:photo?'out':'left',7:photo?'in':'right',9:'resume',12:'up',13:'down',14:'left',15:'right'})[i]);
+      return input(({0:photo?'hide':'select',1:'resume',2:'filter',3:'hide',6:photo?'out':'left',7:photo?'in':'right',9:'resume',10:'moon',11:'sky',12:'up',13:'down',14:'left',15:'right'})[i]);
     }
   };
 };

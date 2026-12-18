@@ -1,295 +1,345 @@
-// Matcha_Seller_Greeting (Matcha.yarn), L_Matcha.json and Centric's LucidRushHint.
-// The chapter after the door is a playable timing study, outside the shop.
-window.createMatchi=function(root,tools,api){
- const $=s=>root.querySelector(s),hud=document.getElementById('hud');
- const lines=[
-  ["Merchant","I'm a friend of Centric's. He said you looked thirsty.",'two','talk2'],
-  ['Lunora',"You're selling? Here? In a place like this?",'lunora','talk4'],
-  ['Merchant',"Matchi Matchi. It's good for you. And delicious. I borrowed the recipe from one of your other pets.",'merchant3','talk6'],
-  ['Lunora',"And what would that cost me?",'over','talk4'],
-  ['Merchant',"Just give me a good review on the Nightmare Realm forums and we'll call it even.",'talkclean','talk6']
- ];
- const hints=['The Matchi Matchi has sharpened your reflexes.','Dodge a strike at the very last moment to unleash a Lucid Rush.','It is a counterattack that grows stronger with every perfect dodge.'];
- const steps=['Approach','Dialogue','Reward','Centric','Return','Lucid Rush'],looks=['Veil','Cinema','Ink'];
- const slugs=['approach','dialogue','reward','centric','return','rush'];
- const params=new URLSearchParams(location.search);
- const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- const slow=()=>reduce.matches||root.parentElement.classList.contains('reduceFlashes');
- const inRange=(v,limit)=>Math.max(0,Math.min(limit-1,Math.trunc(v)||0));
- let look=Math.max(0,looks.findIndex(l=>l.toLowerCase()===params.get('look'))),scene,loading;
- let step=0,line=0,mode='idle',auto=false,elapsed=0,raf=0,then=0;
- let level=0,sequence=[],hit=0,windowMs=0,failed='',slowTrial=params.get('pace')==='slow';
- const keys=['Left','Right','Down','Up'];
- const phase=()=>step===5?mode:slugs[step];
- const badge=`<svg viewBox="0 0 62 44" class="mm-bloom" aria-hidden="true"><path d="M31 38C15 26 26 9 31 4c5 5 16 22 0 34M27 39C10 38 6 23 5 16c6 0 21 5 22 23M35 39c17-1 21-16 22-23-6 0-21 5-22 23" fill="currentColor"/><path d="M23 41C12 42 5 39 1 32M39 41c11 1 18-2 22-9" stroke="currentColor" fill="none" stroke-width="2"/></svg>`;
- const scroll=`<svg viewBox="0 0 128 22" aria-hidden="true"><path fill="currentColor" d="M0 11 Q40 8 108 11 Q33 13 0 11M69 10Q85 10 101 2Q96 10 69 10M90 13Q106 13 113 20Q101 20 90 13M110 10Q111 1 126 2Q121 11 110 10"/></svg>`;
- const accent=s=>s.replace(/Matchi Matchi|Lucid Rush|very last moment/g,'<strong>$&</strong>');
- const back=n=>n==='night'?'frames/W001.webp':'play/match/'+n+'.webp';
- const bound=(name,group='Gameplay')=>[api.binding(false,group,name),api.binding(true,group,name)];
- const prompt=(a,b)=>api.prompt(a,b);
- const icon=(name,group)=>prompt(...bound(name,group));
- const button=(action,art,label,cls='')=>`<button type="button" class="${cls}" data-mm="${action}">${art}<span>${label}</span></button>`;
- const next=(title='Next')=>button('next',prompt('Enter',0),title);
- const prev=()=>button('prev',prompt('Esc',1),'Back');
- const place=`<span class="mm-feather"><i></i><img alt="" src="silver-quill.svg"></span>`;
- const quest=goal=>`<div class="mm-objective"><img alt="" src="silver-quill.svg"><div><b>Matchi Matchi</b><span>${goal}</span></div></div>`;
- const split=`<span class="mm-divide">${scroll}<i></i>${scroll}</span>`;
- const assets={};
- function prepare(){
-  for(const name of ['front','mid','two','lunora','merchant3','over','talkclean','toastclean','hintclean','lunora2','side','night']){
-   if(!assets[name]){assets[name]=new Image();assets[name].src=back(name)}
-  }
-  if(loading||scene||!window.WebGL2RenderingContext)return;
-  loading=api.loadScript('play/match/scene.js?v=5').then(()=>{
-   scene=window.makeMatchScene($('.mm-gl'),(n,ok=true)=>{
-    root.classList.toggle('has-'+n,ok);
-    if(!root.hidden&&mode==='walking'&&n==='walk'&&ok){elapsed=0;then=performance.now()}
-   });
-   root.classList.add('has-cup');showScene();
-  }).catch(()=>{root.classList.add('simple')});
- }
- function showScene(){
-  const kind=root.hidden?'off':mode==='walking'&&!slow()?'walk':
-   step===2?(look===1?'toast':'cup'):step===3?'bird':'off';
-  scene?.show(kind,slow());
- }
- root.innerHTML=`<div class="mm-plate"></div><div class="mm-veil"></div><div class="mm-dust" aria-hidden="true"></div>
-  <div class="mm-aura" aria-hidden="true"></div><canvas class="mm-gl" aria-hidden="true" hidden></canvas>
-  <div class="mm-ui"></div><div class="mm-actions"></div><div class="mm-live" aria-live="polite"></div>`;
- $('.mm-dust').innerHTML=Array.from({length:44},(_,i)=>`<i style="--x:${i*47%103}%;--t:${7+(i*19%14)}s;--d:-${(i*7.19%19).toFixed(2)}s;--s:${(.14+(i%6)*.057).toFixed(2)}cqw"></i>`).join('');
- tools.innerHTML=`<div class="mm-progress" role="group" aria-label="Matchi Matchi scenes">
-  ${steps.map((s,i)=>`<button data-jump="${i}">${s}</button>`).join('')}</div>
-  <div class="mm-switch"><div role="group" aria-label="Presentation">
-  ${looks.map((s,i)=>`<button data-look="${i}">${s}</button>`).join('')}</div>
-  <button data-mm="slow" hidden>Slow motion</button>
-  <button data-mm="reset" title="Restart" aria-label="Restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a8 8 0 1 1 2 7M4 3v7h7"/></svg></button>
-  <button data-mm="auto"></button></div>`;
- function sync(){
-  root.dataset.look=looks[look];root.dataset.phase=phase();root.dataset.mode=mode;
-  tools.querySelectorAll('[data-jump]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===step)));
-  tools.querySelectorAll('[data-look]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===look)));
-  const play=tools.querySelector('[data-mm=auto]'),pace=tools.querySelector('[data-mm=slow]');
-  play.innerHTML=auto?'Ⅱ&ensp;Pause':'▶&ensp;Play';
-  play.setAttribute('aria-pressed',String(auto));
-  play.hidden=step===5;
-  pace.hidden=step!==5;pace.setAttribute('aria-pressed',String(slowTrial));pace.disabled=timed();
-  if(root.hidden||location.hash!=='#matchi'||location.protocol==='file:')return;
+// Separate views share the presentation controls, never a progression state.
+window.createShowcases=function(tools,api){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const still=()=>reduced.matches||document.getElementById('stage').classList.contains('reduceFlashes');
+ const looks=['Veil','Cinema','Ink'];
+ const params=()=>new URLSearchParams(location.search);
+ const prompt=api.prompt;
+ const button=(op,art,label,cls='')=>`<button type="button" class="${cls}" data-mm="${op}">${art}<span>${label}</span></button>`;
+ const next=title=>button('next',prompt('Enter',0),title);
+ const replay=()=>next('Replay');
+ const bind=(action,group='Gameplay')=>[api.binding(false,group,action),api.binding(true,group,action)];
+ const icon=(action,group)=>prompt(...bind(action,group));
+ const inDialog=()=>!!document.querySelector('dialog[open]');
+ function updateUrl(values){
+  if(location.protocol==='file:')return;
   const url=new URL(location.href);
-  for(const [key,val] of Object.entries({moment:step?slugs[step]:'',look:look?looks[look].toLowerCase():'',line:line?line+1:'',pace:slowTrial?'slow':''})){
-   if(val)url.searchParams.set(key,val);else url.searchParams.delete(key);
+  for(const [key,value] of Object.entries(values)){
+   if(value)url.searchParams.set(key,value);else url.searchParams.delete(key);
   }
-  history.replaceState(null,'',url);
+  if(url.href!==location.href)history.replaceState(null,'',url);
  }
- function hintsBar(){
-  let menu='';
-  if(step===0)menu=mode==='walking'?button('next',prompt('Enter',0),'Skip'):button('next',prompt(bound('Move forward')[0],'LS'),'Approach');
-  if(step===1)menu=button('skip',prompt('R',2),'Skip')+next(line===4?'Finish':'Next');
-  if(step===2)menu=button('rotate',prompt(['ArrowLeft','ArrowRight'],'RS'),'Rotate')+next('Take');
-  if(step===3)menu=next(line===2?'Continue':'Next');
-  if(step===4)menu='';
-  if(step===5){
-   menu=mode==='ready'?prev()+next('Practice'):mode==='won'?button('again',prompt('R',2),'Retry')+next('Return to HUD'):
-     timed()?button('abort',prompt('Esc',9),'Cancel'):next(mode==='lost'?'Try again':'Next strike');
+ // The two flourishes meet in a curled stem, with a leaf and a fine taper at the tail.
+ const flourish=`<svg viewBox="0 0 170 34" fill="currentColor" aria-hidden="true">
+  <path d="M1 22C35 24 61 10 92 14C115 17 130 29 144 25C151 23 153 15 147 12C142 10 137 14 140 18C139 15 144 13 145 17C147 23 135 22 137 14C139 6 153 8 154 17C156 32 134 32 118 24C87 9 68 20 34 22Q15 24 1 22Z"/>
+  <path d="M53 19C94 20 101 29 119 11C128 2 136 3 141 5C124 2 124 23 104 24C91 25 77 19 53 19Z"/>
+  <path d="M105 16C110 9 110 6 121 4C117 6 115 15 105 16M153 24C157 17 160 14 169 14C163 16 162 25 153 24M72 21C79 25 92 29 100 27C91 32 78 28 72 21"/>
+ </svg>`;
+ const ornament=`<span class="mm-divide" aria-hidden="true">${flourish}<i></i>${flourish}</span>`;
+ const divider='<span class="mm-divide" aria-hidden="true"><i></i></span>';
+ function makeFrame(id){
+  const root=document.getElementById(id);
+  root.classList.add('sample');
+  root.innerHTML=`<div class="mm-plate"></div><div class="mm-veil"></div><div class="mm-dust" aria-hidden="true"></div>
+   <div class="mm-ui"></div><div class="mm-actions"></div><div class="mm-live" aria-live="polite"></div>`;
+  const $=s=>root.querySelector(s);
+  $('.mm-dust').innerHTML=Array.from({length:34},(_,i)=>`<i style="--x:${i*47%103}%;--t:${7+(i*19%14)}s;--d:-${(i*7.19%19).toFixed(2)}s;--s:${(.14+(i%6)*.057).toFixed(2)}cqw"></i>`).join('');
+  function display(phase,image,before,html,live=''){
+   root.dataset.phase=phase;
+   const plate=$('.mm-plate');
+   if(plate.dataset.shot!==image){
+    plate.dataset.shot=image;
+    plate.style.backgroundImage='url("'+(image==='night'?'frames/W001.webp':'play/match/'+image+'.webp')+'")';
+    if(!still())plate.animate?.([{opacity:.55},{opacity:1}],{duration:260,easing:'ease-out'});
+   }
+   $('.mm-ui').innerHTML=html;
+   $('.mm-live').textContent=live;
+   api.before(before);
   }
-  $('.mm-actions').innerHTML=menu;
+  let view,look=0;
+  const actions=html=>{$('.mm-actions').innerHTML=html};
+  const styled=id!=='lucid-rush';
+  const reset='<button data-mm="reset" title="Replay" aria-label="Replay from start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a8 8 0 1 1 2 7M4 3v7h7"/></svg></button>';
+  function controls(extra){
+   tools.innerHTML=`<div class="mm-options">${extra}</div><div class="mm-switch">
+    ${styled?`<div role="group" aria-label="Presentation">${looks.map((n,i)=>`<button data-look="${i}">${n}</button>`).join('')}</div>`:''}${reset}</div>`;
+  }
+  function changeLook(i){
+   look=(i+3)%3;
+   root.dataset.look=looks[look];
+   tools.querySelectorAll('[data-look]').forEach((el,j)=>el.setAttribute('aria-pressed',String(look===j)));
+   updateUrl({look:look?looks[look].toLowerCase():''});
+  }
+  function click(e){
+   const b=e.target.closest('button');
+   if(!b)return;
+   if(b.dataset.look!==undefined){changeLook(+b.dataset.look);view.render()}
+   else view.trigger(b.dataset.mm);
+   root.parentElement.focus({preventScroll:true});
+  }
+  root.addEventListener('click',click);
+  function input(value,pad){
+   if(pad&&[4,5,8].includes(value)&&!view.boundDuringTrial?.(value,true))return false;
+   if(styled&&(pad?value===3:value==='V')){changeLook(look+1);view.render();return true}
+   return view.input(value,pad);
+  }
+  const methods={
+   enter(){
+    tools.hidden=false;
+    tools.addEventListener('click',click);
+    document.getElementById('compare').classList.add('matching');
+    view.setup();
+    if(styled)changeLook(Math.max(0,looks.findIndex(l=>l.toLowerCase()===params().get('look'))));
+    view.render();
+   },
+   leave(){
+    tools.hidden=true;tools.removeEventListener('click',click);
+    document.getElementById('compare').classList.remove('matching');
+    view.stop?.();
+   },
+   key(e){return e.repeat||input(window.LunorisKeys.fromCode(e.code),false)},
+   pad:i=>input(i,true),
+   device:()=>view.hints(),
+   stick:(x,y)=>view.stick?.(x,y)
+  };
+  return {root,$,display,actions,controls,bindView(v){view=v;return methods}};
  }
- function timed(){return mode==='dodge'||mode==='keys'}
+
+ // Dialogue is a five-line sample from Matcha_Seller_Greeting.
+ function dialogue(){
+  const {root,display,actions,controls,bindView}=makeFrame('dialogue');
+  const lines=[
+   ["Merchant","I'm a friend of Centric's. He said you looked thirsty.",'two','talk2'],
+   ['Lunora',"You're selling? Here? In a place like this?",'lunora','talk4'],
+   ['Merchant',"Matchi Matchi. It's good for you. And delicious. I borrowed the recipe from one of your other pets.",'merchant3','talk6'],
+   ['Lunora',"And what would that cost me?",'over','talk4'],
+   ['Merchant',"Just give me a good review on the Nightmare Realm forums and we'll call it even.",'talkclean','talk6']
+  ];
+  let line=0,auto=false,elapsed=0,raf=0,then=0;
+  const done=()=>line===lines.length;
+  function hints(){
+   actions(done()?replay():button('skip',prompt('R',2),'Skip')+next(line===4?'Finish':'Next'));
+  }
+  function stop(){auto=false;cancelAnimationFrame(raf)}
+  function showPlay(){
+   const b=tools.querySelector('[data-mm=auto]');
+   b.textContent=auto?'Ⅱ  Pause':'▶  Play';
+   b.setAttribute('aria-pressed',String(auto));
+  }
+  function render(){
+   const [speaker,text,angle,cap]=lines[Math.min(line,4)];
+   const shot=root.dataset.look==='Ink'?['talkclean','over','two','over','talkclean'][Math.min(line,4)]:angle;
+   const subtitle=`<span class="mm-name">${flourish}<b>${speaker}</b>${flourish}</span>
+    <span class="mm-words">${text.replace('Matchi Matchi','<strong>Matchi Matchi</strong>')}</span><i class="mm-next"></i>`;
+   if(done())stop();
+   display(done()?'end':'dialogue',shot,'mm-'+cap,done()?'':`<button class="mm-dialogue" data-mm="next" data-speaker="${speaker}">${subtitle}</button>`,done()?'':speaker+'. '+text);
+   tools.querySelectorAll('.mm-lines button').forEach((b,i)=>b.setAttribute('aria-pressed',String(line===i)));
+   showPlay();hints();updateUrl({line:line&&!done()?line+1:''});
+  }
+  function go(i){line=Math.max(0,Math.min(lines.length,i));elapsed=0;then=performance.now();render()}
+  function tick(t){
+   if(!auto||root.hidden)return;
+   if(!document.hidden&&!inDialog())elapsed+=Math.max(0,t-then);
+   then=t;
+   if(elapsed>Math.max(3400,lines[line][1].length*54+1200))go(line+1);
+   if(auto)raf=requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange',()=>{then=performance.now()});
+  function trigger(op){
+   if(op==='auto'){
+    if(auto)stop();
+    else {
+     if(done())go(0);
+     auto=true;then=performance.now();raf=requestAnimationFrame(tick);
+    }
+    showPlay();return;
+   }
+   stop();
+   if(op==='skip')go(lines.length);
+   if(op==='next')go(done()?0:line+1);
+   if(op==='prev')go(line-1);
+   if(op==='reset')go(0);
+   if(op.startsWith('line'))go(+op.slice(4));
+  }
+  return bindView({setup(){
+    line=Math.max(0,Math.min(4,Math.trunc(+params().get('line')-1)||0));elapsed=0;
+    controls(`<div class="mm-lines" role="group" aria-label="Dialogue lines">${lines.map(([s],i)=>`<button data-mm="line${i}" aria-label="Line ${i+1}, ${s}">${i+1}</button>`).join('')}</div><button data-mm="auto"></button>`);
+   },render,hints,stop,trigger,input(v,pad){
+    const op=pad?({0:'next',1:'prev',2:'skip',9:'auto',14:'prev',15:'next'})[v]:
+     ({ArrowLeft:'prev',Escape:'prev',ArrowRight:'next',Enter:'next',Space:'auto',R:'skip'})[v];
+    if(op)trigger(op);return !!op;
+   }});
+ }
+
+ function reward(){
+  const {root,$,display,actions,controls,bindView}=makeFrame('item-collect');
+  const canvas=document.createElement('canvas');
+  canvas.className='mm-gl';canvas.setAttribute('aria-hidden','true');
+  root.insertBefore(canvas,$('.mm-ui'));
+  let current,loading,yaw=0,taken=false;
+  const stamp=`<svg viewBox="0 0 62 44" class="mm-bloom" aria-hidden="true"><path d="M31 38C15 26 26 9 31 4c5 5 16 22 0 34M27 39C10 38 6 23 5 16c6 0 21 5 22 23M35 39c17-1 21-16 22-23-6 0-21 5-22 23" fill="currentColor"/><path d="M23 41C12 42 5 39 1 32M39 41c11 1 18-2 22-9" stroke="currentColor" fill="none" stroke-width="2"/></svg>`;
+  function show(){
+   current?.show(!root.hidden&&!taken,root.dataset.look==='Cinema',still());
+  }
+  function prepare(){
+   if(loading||!window.WebGL2RenderingContext)return;
+   loading=api.loadScript('play/match/scene.js?v=6').then(()=>{
+    current=window.makeMatchScene(canvas);
+    root.classList.add('has-cup');show();
+   }).catch(()=>root.classList.add('simple'));
+  }
+  function hints(){
+   actions(taken?replay():button('rotate',prompt(['ArrowLeft','ArrowRight'],'RS'),'Rotate')+next('Take'));
+  }
+  function render(){
+   const gift=`<div class="mm-gift"><span class="mm-label">Item received</span><h2>Matchi Matchi</h2>${ornament}<p>Reflexes sharpened.</p></div>
+    <div class="mm-cup" aria-label="Rotate Matchi Matchi" role="img"><i></i><i></i><i></i><span>${stamp}</span></div>`;
+   display(taken?'taken':'reward',taken||root.dataset.look==='Cinema'?'toastclean':'side','mm-toast',taken?'':gift,taken?'Item collected':'Matchi Matchi. Reflexes sharpened.');
+   hints();show();
+  }
+  function spin(d,tilt=0){if(!taken){yaw+=d;current?.point(yaw,tilt)}}
+  let drag;
+  root.addEventListener('pointerdown',e=>{
+   if(!e.target.closest('.mm-cup'))return;
+   drag={x:e.clientX,y:e.clientY,yaw};root.setPointerCapture?.(e.pointerId);
+  });
+  root.addEventListener('lostpointercapture',()=>{drag=null});
+  root.addEventListener('pointermove',e=>{
+   if(taken)return;
+   const box=root.getBoundingClientRect();
+   if(drag){
+    yaw=drag.yaw+(e.clientX-drag.x)/box.width*4;
+    current?.point(yaw,(e.clientY-drag.y)/box.height*2);
+   }else if(e.pointerType==='mouse'&&e.target.closest('.mm-cup')){
+    const x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height;
+    const compact=root.dataset.look==='Cinema';
+    current?.point(yaw+(x-(compact ? .715:.35))*2,(compact ? .24:.48)-y);
+   }
+  });
+  function trigger(op){
+   if(op==='rotate'||op==='left')return spin(op==='rotate' ? .28:-.28);
+   if(op==='next'||op==='reset'){
+    taken=op==='next'&&!taken;yaw=0;
+    current?.show(false);render();
+   }
+  }
+  return bindView({setup(){controls('');taken=false;yaw=0;prepare()},render,hints,trigger,stop(){drag=null;current?.show(false)},
+   input(v,pad){
+    const op=pad?({0:'next',1:'reset',2:'reset',14:'left',15:'rotate'})[v]:
+     ({ArrowLeft:'left',ArrowRight:'rotate',Enter:'next',Space:'next',R:'reset',Escape:'reset'})[v];
+    if(op)trigger(op);return !!op;
+   },stick(x,y){if(Math.abs(x)+Math.abs(y)>.15)spin(x*.018,y)}});
+ }
+
  function rush(){
-  const lit=Array.from({length:3},(_,i)=>`<i class="${i<level?'filled':''}"></i>`).join('');
-  const meter=`<div class="mm-combo" aria-label="${level} of 3">${lit}</div>`;
-  if(mode==='dodge'){
-   return `${meter}<button class="mm-dodge" data-mm="dodge"><svg viewBox="0 0 100 100"><circle class="mm-base" cx="50" cy="50" r="44"/><circle class="mm-window" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="19 81" stroke-dashoffset="-75"/><circle class="mm-hand" cx="50" cy="6" r="3.9"/></svg>${icon('Dodge')}<span>Dodge</span></button>`;
+  const {root,$,display,actions,controls,bindView}=makeFrame('lucid-rush');
+  const keys=['Left','Right','Down','Up'];
+  let mode='ready',level=0,sequence=[],hit=0,windowMs=0,elapsed=0,then=0,raf=0,failed='',slow=false;
+  const timed=()=>mode==='keys'||mode==='dodge';
+  function hints(){
+   actions(mode==='ready'?next('Practice'):mode==='won'?next('Retry'):
+    timed()?button('abort',prompt('Esc',9),'Cancel'):
+    button('abort',prompt('Esc',1),'Back')+next(mode==='lost'?'Try again':'Next strike'));
+   if(timed())drawChallenge();
   }
-  if(mode==='keys'){
-   return `${meter}<div class="mm-sequence">${sequence.map((n,i)=>button('hit'+n,icon(keys[n],'Lucid Rush'),'',i<hit?'struck':i===hit?'target':'')).join('')}</div><div class="mm-timer"><i></i></div>`;
+  function drawChallenge(){
+   if(mode==='dodge')$('.mm-ui').innerHTML=`<button class="mm-dodge" data-mm="dodge"><svg viewBox="0 0 100 100"><circle class="mm-base" cx="50" cy="50" r="44"/><circle class="mm-window" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="19 81" stroke-dashoffset="-75"/><circle class="mm-hand" cx="50" cy="6" r="3.9"/></svg>${icon('Dodge')}<span>Dodge</span></button>`;
+   else $('.mm-ui').innerHTML=`<div class="mm-sequence">${sequence.map((n,i)=>button('hit'+n,icon(keys[n],'Lucid Rush'),'',i<hit?'struck':i===hit?'target':'')).join('')}</div><div class="mm-timer"><i></i></div>`;
+   paintClock();
   }
-  const [title,sub]=({
-   ready:['Lucid Rush','Dodge as the light reaches gold, then match the keys.'],
-   lost:[failed,'The rhythm broke. Try another dodge.'],
-   round:level===3?['Finisher ready','Dodge once more to unleash the ultimate strike.']:['Perfect dodge','Follow the rhythm.'],
-   won:['Ultimate strike','Lucid Rush']
-  })[mode];
-  return `${meter}<div class="mm-trial"><h2>${title}</h2>${split}<p>${sub}</p></div>`;
- }
- function layout(){
-  let art='',name='startclean',before='mm-start',live='',sub='';
-  const playHud=step===0&&mode==='idle'||step===4;
-  hud.hidden=!playHud;
-  hud.classList.toggle('mm-hud',playHud);
-  if(playHud)api.moveHints();
-  hud.classList.toggle('mm-return',step===4);
-  if(step===0){
-   if(mode==='walking')name='front';
-   else art=quest('Say hello at the Matchi Matchi stall.')+`<button class="mm-mark" data-mm="next" aria-label="Approach the stall">${place}</button>`;
-  }else if(step===1){
-   const [speaker,text,angle,cap]=lines[line];
-   before='mm-'+cap;name=angle;live=speaker+'. '+text;
-   if(look===2)name=['talkclean','over','two','over','talkclean'][line];
-   sub=`<span class="mm-name">${scroll}<b>${speaker}</b>${scroll}</span><span class="mm-words">${accent(text)}</span><i class="mm-next"></i>`;
-   art=`<button class="mm-dialogue" data-mm="next" data-speaker="${speaker}">${sub}</button>`;
-  }else if(step===2){
-   name=look===1?'toastclean':'side';before='mm-toast';live='Matchi Matchi. Reflexes sharpened.';
-   art=`<div class="mm-gift"><span class="mm-label">Item received</span><h2>Matchi Matchi</h2>${split}<p>Reflexes sharpened.</p></div>
-     <div class="mm-cup" aria-label="Rotate Matchi Matchi" role="img"><i></i><i></i><i></i><span>${badge}</span></div>`;
-  }else if(step===3){
-   name='toastclean';before=line?'mm-hint3':'mm-hint';live='Centric. '+hints[line];
-   art=`<button class="mm-comment" data-mm="next"><b>Centric</b><span>${accent(hints[line])}</span></button>`;
-  }else if(step===4){
-   name='lunora2';before='mm-toast';
-   art=quest('Take the door back to the Nightmare.')+`<button class="mm-exit" data-mm="next">${place}<span>${icon('Interact')} Leave</span></button>`;
-  }else{
-   before='F025';name='night';art=rush();
-  }
-  const plate=$('.mm-plate');
-  if(plate.dataset.shot!==name){
-   plate.dataset.shot=name;
-   plate.style.backgroundImage='url("'+back(name)+'")';
-   if(!slow())plate.animate?.([{opacity:.48},{opacity:1}],{duration:280,easing:'ease-out'});
-  }
-  $('.mm-ui').innerHTML=art;
-  api.before(before);
-  $('.mm-live').textContent=live;
-  sync();hintsBar();showScene();
- }
- function begin(n,index=0,action='idle'){
-  step=n;line=index;mode=action;elapsed=0;then=performance.now();
-  if(step===5)auto=false;
-  if(mode==='ready'){level=0;hit=0}
-  if(mode==='dodge')windowMs=slowTrial?3800:1950;
-  if(mode==='keys'){
-   hit=0;sequence=[0,Math.random()<.5?1:2,0].slice(0,level+1);
-   windowMs=sequence.length*(slowTrial?2500:1000);
-  }
-  layout();
- }
- function jump(n,i=0){begin(n,i,n===5?'ready':'idle')}
- function lose(reason){level=0;failed=reason;begin(5,0,'lost')}
- function dodge(){
-  const p=elapsed/windowMs;
-  if(p<.75)return lose('Too early');
-  if(p>.94)return lose('Too late');
-  begin(5,0,'keys');
- }
- function input(n){
-  if(elapsed>windowMs)return lose('Time’s up');
-  if(sequence[hit]!==n)return lose('Missed beat');
-  const buttons=root.querySelectorAll('.mm-sequence button');
-  buttons[hit++].className='struck';
-  if(hit<sequence.length)buttons[hit].className='target';
-  else if(level===3){level=0;begin(5,0,'won')}
-  else {level++;begin(5,0,'round')}
- }
- function nextStep(){
-  if(step===0&&mode!=='walking'&&!slow())return begin(0,0,'walking');
-  if(step===1&&line<4||step===3&&line<2)return begin(step,line+1);
-  if(step<5)return jump(step+1);
-  if(mode==='won')return api.go('hud');
-  if(!timed())begin(5,0,'dodge');
- }
- function previous(){
-  auto=false;
-  if(timed())return jump(5);
-  if(line)return jump(step,line-1);
-  if(step===0&&mode==='idle')return api.go('hud');
-  jump(mode==='walking'?0:step-1);
- }
- document.addEventListener('visibilitychange',()=>{then=performance.now()});
- function update(ms){
-  if(root.hidden)return;
-  const dt=Math.max(0,ms-then);then=ms;
-  if(!document.hidden&&!document.querySelector('dialog[open]')){
-   elapsed+=dt;
-   if(mode==='walking'&&elapsed>2450)jump(1);
-   else if(mode==='dodge'){
-    const p=elapsed/windowMs;
+  function paintClock(){
+   const p=Math.min(1,elapsed/windowMs);
+   if(mode==='dodge'){
     $('.mm-hand').style.transform='rotate('+(p*360)+'deg)';
     $('.mm-dodge').classList.toggle('in-time',p>=.75&&p<=.94);
-    if(p>=1)lose('Too late');
-   }else if(mode==='keys'){
-    $('.mm-timer i').style.transform='scaleX('+Math.max(0,1-elapsed/windowMs)+')';
-    if(elapsed>=windowMs)lose('Time’s up');
-   }else if(auto&&elapsed>[2900,Math.max(3400,((lines[line]?.[1]||'').length*54)+1200),3500,line?4800:4050,3100][step])nextStep();
+   }else if(mode==='keys')$('.mm-timer i').style.transform='scaleX('+(1-p)+')';
   }
-  raf=requestAnimationFrame(update);
+  function render(){
+   const [title,sub]=({
+    ready:['Lucid Rush','Dodge as the light reaches gold, then match the keys.'],
+    lost:[failed,'The rhythm broke. Try another dodge.'],
+    round:level===3?['Finisher ready','Dodge once more to unleash the ultimate strike.']:['Perfect dodge','Follow the rhythm.'],
+    won:['Ultimate strike','Lucid Rush']
+   })[mode]||[];
+   const notice=timed()?'':`<div class="mm-trial"><h2>${title}</h2>${divider}<p>${sub}</p></div>`;
+   display(mode,'night','F025',notice,timed()?'':title+'. '+sub);
+   tools.querySelector('[data-mm=unlock]').setAttribute('aria-pressed',String(mode==='ready'));
+   tools.querySelector('[data-mm=practice]').setAttribute('aria-pressed',String(mode!=='ready'));
+   tools.querySelector('[data-mm=practice]').disabled=timed();
+   const pace=tools.querySelector('[data-mm=slow]');
+   pace.setAttribute('aria-pressed',String(slow));pace.disabled=timed();
+   updateUrl({pace:slow?'slow':''});hints();
+  }
+  function stop(){cancelAnimationFrame(raf)}
+  function begin(action){
+   stop();mode=action;elapsed=0;then=performance.now();
+   if(mode==='ready'||mode==='lost'||mode==='won')level=0;
+   if(mode==='dodge')windowMs=slow?3800:1950;
+   if(mode==='keys'){
+    hit=0;sequence=[0,Math.random()<.5?1:2,0].slice(0,level+1);
+    windowMs=sequence.length*(slow?2500:1000);
+   }
+   render();if(timed())raf=requestAnimationFrame(tick);
+  }
+  function lose(reason){failed=reason;begin('lost')}
+  function tick(t){
+   if(root.hidden||!timed())return;
+   if(!document.hidden&&!inDialog())elapsed+=Math.max(0,t-then);
+   then=t;
+   if(elapsed>=windowMs)return lose(mode==='keys'?'Time’s up':'Too late');
+   paintClock();raf=requestAnimationFrame(tick);
+  }
+  document.addEventListener('visibilitychange',()=>{then=performance.now()});
+  function dodge(){
+   const p=elapsed/windowMs;
+   if(p<.75)return lose('Too early');
+   if(p>.94)return lose('Too late');
+   begin('keys');
+  }
+  function hitKey(n){
+   if(n!==sequence[hit])return lose('Missed beat');
+   const buttons=root.querySelectorAll('.mm-sequence button');
+   buttons[hit++].className='struck';
+   if(hit<sequence.length)buttons[hit].className='target';
+   else if(level===3)begin('won');
+   else {level++;begin('round')}
+  }
+  function trigger(op){
+   if(['abort','reset','unlock'].includes(op))return begin('ready');
+   if(op==='slow'&&!timed()){slow=!slow;render();return}
+   if(op==='practice'&&!timed()){level=0;return begin('dodge')}
+   if(op==='next'&&!timed())return begin('dodge');
+   if(op==='dodge'&&mode==='dodge')return dodge();
+   if(op.startsWith('hit')&&mode==='keys')hitKey(+op.slice(3));
+  }
+  function trialKeys(pad){
+   if(mode==='dodge')return [bind('Dodge')[+pad]];
+   if(mode==='keys')return keys.map(name=>bind(name,'Lucid Rush')[+pad]);
+   return [];
+  }
+  const boundDuringTrial=(value,pad)=>value!=null&&trialKeys(pad).includes(value);
+  function playInput(value,pad){
+   const index=trialKeys(pad).indexOf(value);
+   if(index<0)return;
+   if(mode==='dodge')dodge();
+   else hitKey(index);
+  }
+  function mouse(e){
+   if(!timed()||e.ctrlKey||e.target.closest('.mm-actions'))return;
+   // A click directly on a prompt already triggers its own action.
+   if(e.type==='click'&&e.target.closest('button'))return;
+   const value=e.type==='wheel'?(e.deltaY<0?'Wheel Up':'Wheel Down'):window.LunorisKeys.mouseButton(e.button);
+   if(!boundDuringTrial(value,false))return;
+   e.preventDefault();
+   playInput(value,false);
+  }
+  root.addEventListener('click',mouse);
+  root.addEventListener('auxclick',mouse);
+  root.addEventListener('contextmenu',e=>{if(boundDuringTrial('Mouse 2',false))e.preventDefault()});
+  root.addEventListener('wheel',e=>{if(e.deltaY)mouse(e)},{passive:false});
+  return bindView({boundDuringTrial,setup(){
+    controls('<button data-mm="unlock">Unlock</button><button data-mm="practice">Practice</button><button data-mm="slow" title="S / Y / Triangle">Slow motion</button>');
+    mode='ready';level=0;slow=params().get('pace')==='slow';
+   },render,hints,trigger,stop,input(v,pad){
+    const is=(k,i)=>pad?v===i:v===k;
+    if(is('Escape',9)){trigger('abort');return true}
+    if(timed()){playInput(v,pad);return true}
+    if(is('S',3))trigger('slow');
+    else if(is('Enter',0)||is('Space',0))trigger('next');
+    else if(is('R',2)||pad&&v===1)trigger('reset');
+    else return false;
+    return true;
+   }});
  }
- let yaw=0;
- function spin(n){yaw+=n*.28;scene?.point(yaw,0)}
- function perform(op){
-  if(op==='auto'){auto=!auto;elapsed=0;sync();return}
-  if(op==='slow'){slowTrial=!slowTrial;sync();return}
-  if(op==='rotate'){spin(1);return}
-  if(op==='prev')return previous();
-  if(op==='skip')jump(2);
-  if(op==='reset'){auto=false;jump(0)}
-  if(op==='again'||op==='abort')jump(5);
-  if(op==='next')nextStep();
-  if(op==='dodge'&&mode==='dodge')dodge();
-  if(op.startsWith('hit')&&mode==='keys')input(+op.slice(3));
- }
- function click(e){
-  const b=e.target.closest('button');
-  if(b){
-   if(b.dataset.jump!==undefined){auto=false;jump(+b.dataset.jump)}
-   if(b.dataset.look!==undefined){look=+b.dataset.look;layout()}
-   if(b.dataset.mm)perform(b.dataset.mm);
-   root.parentElement.focus({preventScroll:true});
-  }else if(root.contains(e.target)&&!e.target.closest('.mm-cup')&&!timed()&&step!==5)nextStep();
- }
- tools.addEventListener('click',click);root.addEventListener('click',click);
- root.addEventListener('pointermove',e=>{
-  if(step!==2&&step!==3)return;
-  const rect=root.getBoundingClientRect();
-  const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
-  yaw=(x-(look===1 ? .715 : .35))*2;scene?.point(yaw,.5-y);
- });
- function control(value,pad){
-  const is=(key,i)=>pad?value===i:value===key;
-  const mapped=(name,group)=>value===bound(name,group)[+pad];
-  if(is('Escape',9)){previous();return true}
-  if(mode==='dodge'){
-   if(mapped('Dodge'))dodge();
-   return true;
-  }
-  if(mode==='keys'){
-   const n=keys.findIndex(name=>mapped(name,'Lucid Rush'));
-   if(n>=0)input(n);
-   return true;
-  }
-  if(pad&&value===1){previous();return true}
-  if(is('R',2)&&step===1){jump(2);return true}
-  if(is('R',2)&&step===5){jump(5);return true}
-  if(step===2&&(is('ArrowLeft',14)||is('ArrowRight',15))){spin(is('ArrowLeft',14)?-1:1);return true}
-  if(is('Enter',0)||is('Space',0)||step===0&&(mapped('Move forward')||is('ArrowUp',12))||step===4&&mapped('Interact')){
-   nextStep();return true;
-  }
-  if(is('ArrowRight',15)||is('ArrowLeft',14)){
-   auto=false;jump((step+(is('ArrowLeft',14)?5:1))%6);return true;
-  }
-  if(is('V',3)){look=(look+1)%3;layout();return true}
-  return false;
- }
- return {
-  enter(){
-   tools.hidden=false;document.getElementById('compare').classList.add('matching');
-   const p=new URLSearchParams(location.search);
-   const n=Math.max(0,slugs.indexOf(p.get('moment')));
-   jump(n,inRange(+p.get('line')-1,n===1?5:n===3?3:1));
-   prepare();raf=requestAnimationFrame(update);
-  },
-  leave(){
-   auto=false;tools.hidden=true;hud.classList.remove('mm-hud','mm-return');
-   document.getElementById('compare').classList.remove('matching');
-   cancelAnimationFrame(raf);scene?.show('off',false);
-  },
-  device(){
-   if(root.hidden)return;
-   if(timed()||step===4)layout();else {hintsBar();if(!hud.hidden)api.moveHints()}
-  },
-  key(e){
-   if(e.repeat)return true;
-   return control(e.code.replace(/^(Key|Digit)/,''),false);
-  },
-  pad:i=>control(i,true),
-  stick(x,y){if(step===2&&Math.abs(x)+Math.abs(y)>.15){yaw+=x*.018;scene?.point(yaw,y)}}
- };
+ return {dialogue:dialogue(),'item-collect':reward(),'lucid-rush':rush()};
 };

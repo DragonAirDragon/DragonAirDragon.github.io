@@ -74,12 +74,13 @@ window.LunorisKeys = (() => {
     art+=line('M4 15H24M14 2V6',1.8,'currentColor');
     art+=`<rect x="10.6" y="5" width="6.8" height="11" rx="3.3" fill="${middle?'currentColor':ink}" stroke="${ink}" stroke-width="1.8"/>`;
     if(!middle)art+=line('M14 8V12',2.2,'currentColor');
+    // Keep at least five units of air after the shell, including round stroke caps.
     if(wheel){
-      art+=group(`translate(19 1) rotate(${name==='Wheel Down'?180:0} 16 15)`,line(name==='Wheel'?'M16 24V6M10 12 16 6 22 12M10 18 16 24 22 18':arrow,3,'currentColor'));
+      art+=group(`translate(24 1) rotate(${name==='Wheel Down'?180:0} 16 15)`,line(name==='Wheel'?'M16 24V6M10 12 16 6 22 12M10 18 16 24 22 18':arrow,3,'currentColor'));
     }else if(side){
-      art+=line('M6 18V22',3,'currentColor')+group('translate(30 9)',line(pen[name.slice(-1)],2.6,'currentColor'));
+      art+=group('translate(33 9)',line(pen[name.slice(-1)],2.6,'currentColor'));
     }
-    return svg(wheel?45:side?44:28,art);
+    return svg(wheel?50:side?47:28,art);
   }
   function key(value){
     if(value==null||value==='')return icon('Unbound',svg(32,line('M8 16H24',2.8,'currentColor')));
@@ -119,7 +120,7 @@ window.LunorisKeys = (() => {
   function thumb(right,pressed,diagram){
     const side=right?'R':'L';
     if(diagram)return disc(19,16,15)+disc(19,16,12,ink)+disc(19,16,10.5)+letters(side,19,16,.91);
-    if(pressed)return disc(19,19,12.7)+letters(side+'3',19,19,.74)+path('M11 0H27L19 6Z');
+    if(pressed)return disc(19,19,12.7)+letters(side+'3',19,19,.67)+path('M11 0H27L19 6Z');
     return disc(19,16,11.3)+letters(side,19,16,.93)+
       [0,90,180,270].map(a=>group(`rotate(${a} 19 16)`,path('M19 0 23 4H15Z'))).join('');
   }
@@ -128,14 +129,17 @@ window.LunorisKeys = (() => {
     if(i>=0&&i<4)return svg(32,disc(16,16,15)+(sony?line(psMarks[i],2.65):letters(buttons[i],16,16,1.08)));
     if(i>=4&&i<=7){
       const trigger=i>5, right=i%2, w=trigger?40:48;
-      const body=trigger?'M9 1H33Q37 1 37 6V14Q37 30 7 31Q1 31 3 25Q8 14 5 6Q4 1 9 1Z':
+      const body=trigger?'M7 1H33Q38 1 38 6V14C38 25 25 30 8 31Q1 31 2.5 25Q5.5 14 3 6Q2 1 7 1Z':
         'M2 18Q2 8 13 7L42 4Q46 4 46 8V23Q46 27 42 27H6Q2 27 2 23Z';
+      // The waist of the trigger is inset on the outer edge only. Centre the
+      // upright label between the two walls at its x-height on each side.
+      const cx=trigger?(right?19:21):w/2;
       return svg(w,group(right?`translate(${w} 0) scale(-1 1)`:'translate(0 0)',path(body))+
-        letters(buttons[i],w/2,trigger?14.4:16.5,trigger ? .84 : .93));
+        letters(buttons[i],cx,trigger?14:16.5,trigger ? .84 : .93));
     }
     if(i===8&&sony)return svg(50,path('M3 5H47L44 27H6Z')+line('M10 22H40',1.9)+[13,21,29,37].map(x=>disc(x,13,1.35,ink)).join(''));
     if(i===8)return svg(32,disc(16,16,15)+line('M11 17H7V9H19V12M13 14H24V23H13Z',2.15));
-    if(i===9&&sony)return svg(32,path('M11 12Q11 8 16 8T21 12V26Q21 31 16 31T11 26Z')+line('M16 1V5M6 5 9 8M26 5 23 8',2.4,'currentColor'));
+    if(i===9&&sony)return svg(32,path('M11 12Q11 8 16 8T21 12V26Q21 31 16 31T11 26Z')+line('M16 2V5M6 5 9 8M26 5 23 8',2.4,'currentColor'));
     if(i===9)return svg(32,disc(16,16,15)+line('M9 11H23M9 16H23M9 21H23',2.35));
     if(i===10||i===11||i==='LS'||i==='RS')return svg(38,thumb(i===11||i==='RS',typeof i==='number',diagram));
     if(i===16)return svg(32,disc(16,16,15)+line('M7 16 16 8 25 16M10 15V23H22V15',2.5));
@@ -147,5 +151,8 @@ window.LunorisKeys = (() => {
     const name=(style==='PlayStation'?ps:xbox)[i]||({LS:'Left stick',RS:'Right stick',horizontal:'D-pad left and right',vertical:'D-pad up and down',all:'D-pad',16:'Home'})[i]||'D-pad '+direction[i-12];
     return icon(name,padSVG(i,style));
   }
-  return {key,pad,padSVG};
+  // Capture and gameplay must use the same names, including modifier keys and side buttons.
+  const fromCode=code=>code.replace(/^(Key|Digit)/,'').replace(/^(Shift|Control|Alt)(Left|Right)$/,'$1').replace(/^Control$/,'Ctrl');
+  const mouseButton=button=>['Mouse 1','Mouse 3','Mouse 2','Mouse 4','Mouse 5'][button];
+  return {key,pad,padSVG,fromCode,mouseButton};
 })();

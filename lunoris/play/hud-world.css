@@ -1,0 +1,86 @@
+.hw-world{position:absolute;inset:0;pointer-events:none}
+#hud.immersive .hw-goal{display:none}
+.hw-goal{
+ position:absolute;left:48.2%;top:43.7%;width:3.26cqw;aspect-ratio:1;translate:-50% -50%;
+ color:#ffcd00;transition:opacity 150ms ease;scale:var(--hudScale,1);
+ filter:drop-shadow(0 0 .11cqw #160f1e) drop-shadow(0 .09cqw .19cqw #150925)
+}
+.hw-goal svg{display:block;width:100%;fill:currentColor;filter:drop-shadow(0 0 .17cqw currentColor)}
+#hud.day .hw-goal:not(.hw-side){left:45.4%;top:28.2%}
+.hw-goal.hw-side{left:96.6%;top:55%;color:#faf2fe;opacity:0}
+.hw-world.is-side .hw-side{opacity:.85}
+.hw-world.is-side .hw-goal:not(.hw-side){opacity:0}
+.hw-rush{
+ position:absolute;left:50%;top:14.81%;translate:-50% -50%;scale:var(--hudScale,1);
+ display:flex;align-items:center;gap:1.55cqw;isolation:isolate
+}
+.hw-rush[aria-valuenow="0"]{opacity:0}
+.hw-rush:before{
+ content:"";position:absolute;inset:-47% -33%;z-index:-1;
+ background:radial-gradient(ellipse,#0e0a26aa,transparent 71%)
+}
+.hw-rush i{
+ position:relative;display:block;width:3.98cqw;aspect-ratio:1;
+ color:#e7d4ee;opacity:.38;--aura:#9c4afc;--shine:#f8e3ff;
+ filter:drop-shadow(0 .09cqw .16cqw #0d041f) drop-shadow(0 0 .09cqw #110728)
+}
+.hw-rush svg{display:block;width:100%}
+.hw-rush i:before{
+ content:"";position:absolute;inset:-27%;border-radius:50%;z-index:-1;opacity:0;
+ background:radial-gradient(closest-side,var(--aura) 7%,transparent 93%)
+}
+.hw-rush .hw-flame,.hw-rush .hw-heart{fill:currentColor}
+.hw-rush .hw-rim{fill:white;opacity:.6}
+.hw-rush .lit,.hw-rush.is-spent i{
+ color:#cd8dff;opacity:1;transition:color .35s ease-in-out,opacity .5s ease-out
+}
+.hw-rush .lit:before,.hw-rush.is-spent i:before{opacity:.95}
+.hw-rush .lit svg,.hw-rush.is-spent svg{filter:drop-shadow(0 0 .23cqw var(--aura))}
+.hw-rush :is(.lit,.bloom) .hw-flame,.hw-rush.is-spent .hw-flame{fill:var(--shine)}
+.hw-rush .lit .hw-heart,.hw-rush.is-spent .hw-heart{fill:#fffef0}
+.hw-rush:is(.is-ready,.is-spent) i{--aura:#fba529;--shine:#fff4c2;color:#ffda69}
+.hw-rush.is-ready i:before{animation:hw-radiance 2.45s ease-in-out infinite alternate}
+.hw-rush.is-ready i:nth-child(2):before{animation-delay:-.33s}
+.hw-rush.is-ready i:nth-child(3):before{animation-delay:-.66s}
+.hw-rush .bloom{animation:hw-unfold .5s both}
+.hw-rush.is-spent{animation:hw-release .35s both}
+@keyframes hw-unfold{
+ 0%{scale:1;animation-timing-function:cubic-bezier(.25,.46,.45,.94)}
+ 60%{scale:1.2;animation-timing-function:ease-in-out}
+ 100%{scale:1}
+}
+@keyframes hw-radiance{from{opacity:.78;scale:.88}to{opacity:1;scale:1.08}}
+@keyframes hw-release{
+ 0%{opacity:1}28%{opacity:1;filter:brightness(1.38)}
+ 100%{opacity:0;filter:brightness(1.65) blur(.21cqw)}
+}
+@container (max-width:570px){
+ .hw-goal{width:3.95cqw}
+ .hw-rush i{width:4.7cqw}
+}
+@media(prefers-reduced-motion:reduce){
+ .hw-world *,.hw-world *:before{transition:none!important;animation:none!important}
+}
+#stage.reduceFlashes .hw-world *,#stage.reduceFlashes .hw-world *:before{transition:none;animation:none}
+
+/* Keep the study controls outside the game frame. */
+@media(min-width:851px){#compare.editing{--room:249px}}
+.hw-controls,.hw-steps,.hw-controls b,.hw-controls button{display:flex;align-items:center}
+.hw-controls{justify-content:center;flex-wrap:wrap;gap:5px 16px;margin-top:8px;color:#c3c0d0}
+.hw-steps{gap:4px}
+.hw-controls b,.hw-controls button{font:500 13px/1.35 "Segoe UI",sans-serif;gap:6px;white-space:nowrap}
+.hw-controls b{color:#e0c3f6;margin-right:8px}
+.hw-controls .lk{font-size:17px}
+.hw-controls button{
+ min-height:30px;justify-content:center;min-width:30px;padding:4px 6px;
+ color:#c8bfdc;border:1px solid transparent;background:none
+}
+.hw-controls button[aria-pressed=true]{background:#f1d59d14}
+.hw-controls button.hw-cycle{min-width:104px}
+@container (max-width:430px){
+ .hw-controls{column-gap:4px}
+ .hw-steps{gap:0}
+ .hw-controls b{margin-right:1px}
+ .hw-controls button{padding-inline:3px;min-width:25px}
+ .hw-controls button.hw-cycle{min-width:85px}
+}

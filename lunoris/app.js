@@ -7,7 +7,7 @@ function inspect(v){for(const s of ['.choices','.logo','#menu .keyline','.shade'
 let side=false, controller=false, count=0, flashTimer;
 const hudStudy=mountDreamHUD($('#hud'),$('.hudPanel'),true);
 function track(v){
- side=v;
+ side=v;if(mode==='hud')hudWorld.track(side,day);
  for(const [button,active] of [[$('#optional'),v],[$('#primary'),!v]])button.setAttribute('aria-pressed',String(active))
 }
 $('#primary').onclick=()=>track(false);$('#optional').onclick=()=>track(true);
@@ -61,18 +61,7 @@ function promptIcon(key,button){
  if(controller)return icons.pad(button,views.settings.style());
  return Array.isArray(key)?'<span class="lk-sequence">'+key.map(icons.key).join('')+'</span>':icons.key(key);
 }
-const follow=document.createElement('span');
-follow.className='mm-follow';
-$('#optional').append(follow);
-function visitStall(){
- const url=new URL(location.href);
- url.searchParams.delete('moment');url.searchParams.delete('line');
- if(url.protocol!=='file:')history.replaceState(null,'',url);
- openView('matchi');
-}
-$('#optional').onclick=()=>side?visitStall():track(true);
 function moves(){
- follow.innerHTML=promptIcon('ArrowRight',15)+' Follow';
  const binding=action=>views.settings.bindingRaw(controller,action);
  const walk=promptIcon(['Move forward','Move left','Move back','Move right'].map(binding),'LS');
  const mapped=['Retro Pulse',controller?'Sprint (toggle)':'Sprint (hold)','Jump','Dodge','Attack'].map(binding);
@@ -87,7 +76,7 @@ function journalKeys(){
 function usePad(active,force=false){
  if(!force&&active===controller)return;
  controller=active;setToggle('pad',active);
- if(mode==='hud')moves();
+ if(mode==='hud'){moves();hudWorld.device()}
  if(mode==='menu')menuKeys();
  if(mode==='journal')journalKeys();
  views[mode]?.device?.(active);
@@ -109,7 +98,6 @@ function action(k){
   if(k==='Escape')$('#back').click();
  }
  if(mode==='hud'){
-  if(side&&k==='ArrowRight')return visitStall();
   if(k==='Escape'||k==='p'||k==='P')return openView('pause');
   if(k==='j'||k==='J')return openView('journal');
   hudStudy.handle(k);if(k==='Enter')track(!side);
@@ -118,7 +106,7 @@ function action(k){
 window.addEventListener('keydown',e=>{
  if(original.open||guide.open||e.defaultPrevented)return;
  if(e.altKey||e.ctrlKey||e.metaKey){
-  if(mode==='settings'&&['Control','Alt','Meta'].includes(e.key)&&views.settings.key(e))e.preventDefault();
+  if((mode==='settings'||mode==='lucid-rush')&&['Control','Alt','Meta'].includes(e.key)&&views[mode].key(e))e.preventDefault();
   return;
  }
  const k=e.key;
@@ -127,6 +115,7 @@ window.addEventListener('keydown',e=>{
  if(e.target.closest('.hudPanel input')&&k!=='Escape')return;
  if(e.repeat&&['Enter','Escape',' '].includes(k))return e.preventDefault();
  if(!previewPad)usePad(false);
+ if(mode==='hud'&&hudWorld.key(e)){e.preventDefault();return}
  if(views[mode]){
   if(views[mode].key(e)){e.preventDefault();if(k.startsWith('Arrow'))uiFocus()}
   return;
@@ -153,6 +142,7 @@ function onPress(i){
  }
  if(!$('#exitTitle').hidden){unfreeze();return}
  usePad(true);
+ if(mode==='hud'&&hudWorld.pad(i))return;
  if(views[mode]?.pad(i))return;
  if(i===9){
   if(mode==='hud')openView('pause');
@@ -191,7 +181,13 @@ function pad(t){
   if(controller)usePad(true,true);
  }
  const cur=Array.from({length:17},(_,i)=>!!p.buttons[i]?.pressed);
- if(mode==='matchi'&&!guide.open&&!original.open)views.matchi.stick(p.axes[2]||0,p.axes[3]||0);
+ if(!guide.open&&!original.open){
+  const x=p.axes[2]||0,y=p.axes[3]||0;
+  views[mode]?.stick?.(x,y);
+  if(mode==='hud'){
+   cur[18]=x<-.65;cur[19]=x>.65;cur[20]=y<-.65&&Math.abs(x)<.65;
+  }
+ }
  if(style==='PlayStation'&&p.buttons[17]?.pressed)cur[8]=true;
  [-p.axes[1],p.axes[1],-p.axes[0],p.axes[0]].forEach((v,i)=>cur[i+12]||=v>.65);
  cur.forEach((v,i)=>{
@@ -212,13 +208,13 @@ const original=$('#original');
 const guide=$('#guide');
 let wide=false,source='unreal',lastFrame='E004',lastRoute='menu',pauseProgress=true,settingsReturn='menu';
 const unityMap={D004:'U067',E003:'U006',E001:'U009',E004:'U009',E007:'U009',E006:'U009',F002:'U015',F006:'U036',F012:'U036',F007:'U052',R002:'U076'};
-Object.assign(unityMap,{'mm-start':'U027','mm-toast':'U032',F025:'U060'});
+Object.assign(unityMap,{W006:'U027','mm-toast':'U032',F025:'U060'});
 for(const id of ['unreal','unity'])$('#'+id).onclick=()=>{source=id;before(lastFrame)};
 function before(key){
  lastFrame=key;
- const unity=mode==='matchi'&&key==='F025'&&!$('.mm-sequence,.mm-dodge')?'U061':unityMap[key];
+ const unity=mode==='hud'&&key==='F025'?'U061':unityMap[key];
  const useUnity=!!unity&&source==='unity';
- $('#unity').textContent=mode==='matchi'?'Unity prefab':'Unity';
+ $('#unity').textContent=['W006','F025','mm-toast'].includes(key)?'Unity prefab':'Unity';
  $('#unity').hidden=!unity;
  $('#unreal').disabled=!unity;
  setToggle('unity',useUnity);setToggle('unreal',!useUnity);
@@ -274,7 +270,7 @@ $('#save').onclick=()=>{
  save=!save;setToggle('save',save);
  $('.choices button:nth-child(2)').disabled=!save;inspect(false);choose(save?1:0);
 };
-$('#day').onclick=()=>{day=!day;setToggle('day',day);backgrounds()};
+$('#day').onclick=()=>{day=!day;setToggle('day',day);backgrounds();hudWorld.track(side,day)};
 $('#pad').onclick=()=>{previewPad=!controller;usePad(previewPad);uiFocus()};
 function pickDevice(delta){
  const options=all('#devices button');
@@ -326,22 +322,28 @@ function controls(){
 }
 $('#tune').onclick=()=>{tuning=!tuning;controls()};
 $('#full').onclick=async()=>{
- if(stage.requestFullscreen){
-  try{await stage.requestFullscreen();return}catch{}
+ // Browsers force the fullscreen element to fill the viewport. Fit the scene inside it.
+ const player=stage.parentElement;
+ if(!document.body.classList.contains('expanded')&&player.requestFullscreen){
+  try{await player.requestFullscreen();uiFocus();return}catch{}
  }
  document.body.classList.toggle('expanded');
+ uiFocus();
 };
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape')document.body.classList.remove('expanded');
+ if(e.key!=='Escape'||(!document.fullscreenElement&&!document.body.classList.contains('expanded')))return;
+ e.preventDefault();
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ document.body.classList.remove('expanded');
 });
 function changed(name,value){
  if(name==='Brightness')stage.style.setProperty('--brightness',.4+value*1.2);
  if(name==='HUDScale')stage.style.setProperty('--hudScale',value);
  if(name==='SubtitleSize'){
   $('.bark').style.fontSize=({Small:'1.28cqw',Medium:'',Large:'2cqw'})[value];
-  $('#matchi').style.setProperty('--mm-type',({Small:.84,Medium:1,Large:1.23})[value]);
+  $('#dialogue').style.setProperty('--mm-type',({Small:.84,Medium:1,Large:1.23})[value]);
  }
- if(name==='SubtitleBackground')for(const el of all('.bark,#matchi'))el.classList.toggle('unshaded',!value);
+ if(name==='SubtitleBackground')for(const el of all('.bark,#dialogue'))el.classList.toggle('unshaded',!value);
  if(name==='ReduceFlashes')stage.classList.toggle('reduceFlashes',value);
 }
 function setSave(){
@@ -362,10 +364,10 @@ function start(id){
  openView('hud');
 }
 const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:()=>detectedPad};
+const hudWorld=window.createHudWorld($('#hud'),$('.hudPanel'),shared);
 const views={
- matchi:window.createMatchi($('#matchi'),$('#matchTools'),{...shared,loadScript,go:openView,
-   binding:(pad,group,action)=>views.settings.bindingRaw(pad,action,group),
-   moveHints:moves}),
+ ...window.createShowcases($('#matchTools'),{...shared,loadScript,
+   binding:(pad,group,action)=>views.settings.bindingRaw(pad,action,group)}),
  pause:window.createPause($('#pause'),{...shared,go:openView,progress:()=>({day,orbs:count,show:pauseProgress})},$('#pauseLooks')),
  gamemode:window.createGameMode($('#gamemode'),{...shared,back:()=>openView('menu'),start}),
  settings:window.createSettings($('#settings'),{...shared,back:()=>openView(settingsReturn),changed})
@@ -394,8 +396,19 @@ function menuKeys(){
 function route(){
  window.scrollTo(0,0);
  lastRoute=mode;
+ if(mode==='hud')hudWorld.leave();
  views[mode]?.leave();
  mode=location.hash.slice(1);
+ if(mode==='matchi'){
+  const url=new URL(location.href),p=url.searchParams;
+  const targets={approach:'hud',dialogue:'dialogue',reward:'item-collect',centric:'hud',return:'hud',rush:'lucid-rush'};
+  const moment=p.get('moment')||'dialogue';
+  mode=Object.hasOwn(targets,moment)?targets[moment]:'dialogue';
+  if(mode==='hud')track(moment!=='centric');
+  if(mode!=='dialogue')p.delete('line');
+  p.delete('moment');url.hash=mode;
+  if(url.protocol!=='file:')history.replaceState(null,'',url);
+ }
  if(!screens.includes(mode))mode='menu';
  $('#exitTitle').hidden=true;
  for(const name of screens)$('#'+name).hidden=name!==mode;
@@ -417,7 +430,7 @@ function route(){
   menuKeys();inspect(false);choose(lastRoute==='pause'&&save?1:choice);loadDream();
   if(closing){closing=false;showTitle()}
  }
- if(mode==='hud'){backgrounds();moves()}
+ if(mode==='hud'){backgrounds();moves();hudWorld.enter();hudWorld.track(side,day)}
  if(mode==='journal')journal();
  if(mode==='settings')settingsReturn=lastRoute==='pause'?'pause':'menu';
  views[mode]?.enter(lastRoute);
