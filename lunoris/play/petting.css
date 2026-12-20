@@ -1,0 +1,74 @@
+/* Controls belong to the comparison site. The entire game view fits inside #stage. */
+#compare.petting{--room:149px}
+#petTools,#petTools>div,#petTools button{display:flex;align-items:center;justify-content:center}
+#petTools{width:calc(50% - .7vw);margin:14px 0 0 auto;gap:clamp(7px,2.1vw,36px);flex-wrap:wrap}
+.solo #petTools{width:100%}
+.expanded #petTools{display:none}
+#petTools :is(select,button){border:none;border-radius:0;background:transparent;color:#dfdbed}
+#petTools select{font:600 clamp(17px,1.52vw,23px)/1.4 Dream,serif;text-align:center;text-align-last:center;appearance:none;padding:2px 6px}
+#petTools option,#petTools optgroup{background:#171628;color:#f5ebd7;font:16px/1.2 Story,serif}
+#petTools button{width:30px;height:36px;padding:0;color:#cca975}
+#petTools button:last-child svg{transform:rotate(180deg)}
+#petTools :is(button,select):hover{color:#ffdc94}
+#oldImg.pt-before,#original img.pt-before{width:131%;height:132%;left:-.4%;top:-25.5%}
+#oldImg.pt-hub,#original img.pt-hub{width:100%;height:100%;left:0;top:0}
+@media(max-width:850px){#petTools{width:100%;margin-top:5px;gap:4px}#petTools button{width:24px}#petTools select{font-size:16px;padding:2px 4px}}
+@media(max-width:380px) and (max-height:620px){
+ #compare.petting .meta{height:25px}
+ #compare.petting header nav a{padding-block:5px}
+ #compare.petting #petTools{margin-top:2px}
+}
+#petting{
+ --gold:#ffe39c;--pearl:#fff7e2;cursor:none;touch-action:none;user-select:none;isolation:isolate;
+ color:var(--pearl);background:#292134;overflow:hidden;filter:brightness(var(--brightness,1));
+}
+#petting :is(.pt-distance,.pt-light,.pt-vignette,.pt-veil){position:absolute;inset:0;pointer-events:none}
+#petting .pt-distance{inset:-1.6%;background-size:100% 155%;background-position:center top;filter:blur(.46cqw) brightness(.83)}
+#petting .pt-light{background:linear-gradient(0deg,#372045 0%,transparent 42%)}
+#petting:is([data-world="joy"],[data-world="stillness"]) .pt-distance{background-size:100% 136%;filter:blur(.28cqw) brightness(.92)}
+#petting[data-world="joy"] .pt-distance{background-position:100% 67%;background-size:118% 144%}
+#petting[data-world="hope"] .pt-distance{filter:blur(.35cqw) saturate(.84) brightness(.89);background-size:105% 142%}
+#petting[data-world="hope"] .pt-light{background:radial-gradient(circle at 21% 28%,#fffdddb8 0%,#ffe39c52 3%,transparent 11%),radial-gradient(ellipse 32% 51% at 25% 35%,#fffad9a1,#ffad4a30 41%,transparent 98%),linear-gradient(0deg,#592325 3%,#80271e33 35%,transparent 65%)}
+#petting[data-world="elar"] .pt-distance{filter:blur(.42cqw) saturate(.7) brightness(.75);background-size:100% 143%}
+#petting[data-actor="serenity"] .pt-distance{filter:hue-rotate(239deg) saturate(.32) brightness(.94) blur(.75cqw)}
+#petting[data-actor="wonder"] .pt-light{background:linear-gradient(0deg,#382041,transparent 58%),radial-gradient(ellipse at 38% 55%,#130e32aa,transparent)}
+#petting[data-actor="wonder"] .pt-light:before{content:"";position:absolute;inset:-10%;background:repeating-linear-gradient(78deg,#a8ffed40,#adefff15 .4%,#b4ffed77 1.1%,#a7fce540 1.6%);mask:radial-gradient(ellipse 66% 38% at 36% 0,transparent 40%,black 76%,transparent 99%);filter:blur(.45cqw);animation:pt-ribbon 15s ease-in-out infinite alternate}
+@keyframes pt-ribbon{to{transform:translate(4%,6%) skewY(-6deg)}}
+#petting[data-actor="serenity"] .pt-light{background:linear-gradient(170deg,transparent 16%,#cdeadd55 52%,#16504275)}
+#petting[data-actor="sadness"] .pt-distance{filter:hue-rotate(-59deg) saturate(.8) brightness(.69) blur(.44cqw)}
+#petting[data-world="dream"] .pt-distance,#petting[data-world="real"] .pt-distance{background-size:cover;background-position:center bottom;filter:blur(.42cqw)}
+#petting[data-world="dream"] .pt-light{background:radial-gradient(ellipse at 29% 42%,#c89af125,#41287a65 65%,#241146af),linear-gradient(0deg,#3620427a,#dca9ff11)}
+#petting[data-world="real"] .pt-distance{filter:blur(.13cqw)}
+#petting .pt-vignette{
+ background:radial-gradient(ellipse 34% 72% at 88% 48%,#100e20a1 10%,#140d2180 46%,transparent 100%),
+ linear-gradient(90deg,transparent 48%,#130f2455 70%,#100e2190 100%),
+ linear-gradient(to top,#0e0a1c9c 0%,transparent 20%,transparent 80%,#240e1a3b),
+ radial-gradient(ellipse 57% 69% at 43% 46%,transparent 58%,#160b202e 89%,#14091d83 120%);
+}
+#petting.pt-rest{cursor:default}
+#petting.pt-rest .pt-vignette{background:linear-gradient(0deg,#151324a6,transparent 22%),radial-gradient(ellipse,transparent 40%,#14081861)}
+#petting[data-world="real"]{cursor:grab}
+#petting[data-world="real"]:active{cursor:grabbing}
+.pt-card{position:absolute;right:6.25%;top:48.2%;transform:translateY(-50%);width:27.5%;pointer-events:none;text-shadow:0 .09cqw .38cqw #1d0d24a3}
+.pt-title{display:flex;gap:1.55cqw;align-items:center}
+.pt-title svg,.pt-row svg{flex:none;color:var(--gold);width:5.7cqw;filter:drop-shadow(0 .09cqw .24cqw #1f0b20a1)}
+.pt-title span{display:block;color:var(--gold);font:500 1.12cqw/1.1 Story,serif;text-transform:uppercase;letter-spacing:.25cqw;margin:0 0 .4cqw .22cqw}
+.pt-card strong{display:block;font:600 5.2cqw/.95 Dream,serif;letter-spacing:.025cqw;color:#fff4d8}
+.pt-card .pt-branch{display:block;width:100%;color:#ffe1a0;opacity:.82;margin:1.1cqw 0 1.2cqw}
+.pt-row{display:flex;align-items:center;gap:1.06cqw;height:4.7cqw;font:500 1.47cqw/1.2 Story,serif;white-space:nowrap;color:#f1ddbc}
+.pt-row b{margin-left:auto;font:600 2.45cqw/1 Dream,serif;color:#fff8e9;white-space:nowrap}
+.pt-row svg{width:2.56cqw}
+.pt-row:last-child,.pt-row:last-child svg{color:#bfbbbe}
+.pt-row:last-child{opacity:.76}
+.pt-card.pt-pet{width:33%;right:5.6%;text-align:right}
+.pt-pet strong{font-size:5.6cqw}
+.pt-pet p{margin:1cqw 0;font:500 1.68cqw/1.25 Story,serif;color:var(--gold)}
+#petting .keyline{left:auto;right:5.8%;bottom:5.3%;font:500 1.48cqw/1 Story,serif;gap:2.25cqw;filter:drop-shadow(0 .1cqw .23cqw #170916dc);white-space:nowrap;pointer-events:none}
+#petting .keyline button{padding:.32cqw;pointer-events:auto}
+#petting .keyline i{display:flex;gap:.22cqw}
+#petting .keyline button{cursor:pointer}
+.pt-veil{background:#111021;display:grid;place-items:center;opacity:0;transition:opacity .28s}
+#petting[data-ready="false"] .pt-veil{opacity:1;pointer-events:auto;transition:none;z-index:3;cursor:default}
+.pt-veil i{width:3.5cqw;aspect-ratio:1;border-radius:50%;box-shadow:inset -.76cqw -.42cqw #ffdea1;animation:breath .9s alternate infinite}
+#petting .pt-veil button{position:absolute;top:61%;font:600 2.4cqw Dream}
+@media (prefers-reduced-motion:reduce){.pt-veil{transition:none}}

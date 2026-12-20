@@ -110,8 +110,9 @@ window.addEventListener('keydown',e=>{
   return;
  }
  const k=e.key;
+ if(e.target.closest('#petTools select')&&!['Escape','Tab'].includes(k))return;
  if(!$('#exitTitle').hidden){e.preventDefault();if(!e.repeat)unfreeze();return}
- if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools')&&(k==='Enter'||k===' '))return;
+ if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools')&&(k==='Enter'||k===' '))return;
  if(e.target.closest('.hudPanel input')&&k!=='Escape')return;
  if(e.repeat&&['Enter','Escape',' '].includes(k))return e.preventDefault();
  if(!previewPad)usePad(false);
@@ -173,7 +174,7 @@ function pad(t){
  requestAnimationFrame(pad);
  if(document.hidden||!document.hasFocus()||!navigator.getGamepads)return;
  const p=[...navigator.getGamepads()].find(Boolean);
- if(!p){last=[];return}
+ if(!p){views[mode]?.analog?.(null,t);last=[];return}
  const style=/dualsense|dualshock|playstation|054c|wireless controller/i.test(p.id||'')?'PlayStation':'Xbox';
  if(detectedPad!==style){
   detectedPad=style;
@@ -189,7 +190,10 @@ function pad(t){
   }
  }
  if(style==='PlayStation'&&p.buttons[17]?.pressed)cur[8]=true;
- [-p.axes[1],p.axes[1],-p.axes[0],p.axes[0]].forEach((v,i)=>cur[i+12]||=v>.65);
+ if(views[mode]?.analog){
+  if(p.axes.some(x=>Math.abs(x)>.18))usePad(true);
+  views[mode].analog(guide.open||original.open?null:p,t);
+ }else [-p.axes[1],p.axes[1],-p.axes[0],p.axes[0]].forEach((v,i)=>cur[i+12]||=v>.65);
  cur.forEach((v,i)=>{
   if(!v)return;
   if(!last[i]){onPress(i);held[i]=t+420}
@@ -366,6 +370,7 @@ function start(id){
 const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:()=>detectedPad};
 const hudWorld=window.createHudWorld($('#hud'),$('.hudPanel'),shared);
 const views={
+ petting:window.createPetting($('#petting'),$('#petTools'),{...shared,loadScript,focus:uiFocus}),
  ...window.createShowcases($('#matchTools'),{...shared,loadScript,
    binding:(pad,group,action)=>views.settings.bindingRaw(pad,action,group)}),
  pause:window.createPause($('#pause'),{...shared,go:openView,progress:()=>({day,orbs:count,show:pauseProgress})},$('#pauseLooks')),
