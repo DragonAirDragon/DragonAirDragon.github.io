@@ -79,7 +79,7 @@ window.createSettings = function (root, api) {
       ['Move forward','W'],['Move back','S'],['Move left','A'],['Move right','D'],
       ['Jump','Space',0],['Dodge','Q',1],['Attack','Mouse 1',7],['Block','G',5],
       ['Interact','E',3],['Lock on','Mouse 3',11],['Draw or sheathe','4',14],
-      ['Focus an animal','Z',4],['Pets menu','V',12],['Weapon wheel','H',2],
+      ['Focus an animal','Z',4],['Pets menu','V',12],['Weapon select','H',2],
       ['Sprint (hold)','Shift'],['Sprint (toggle)',null,10],['Swim up','Space',0],
       ['Swim down','C',6],['Retro Pulse','X',15]
     ],
@@ -458,7 +458,7 @@ window.createSettings = function (root, api) {
   })
   return {
     key,pad,
-    style,setStyle,bindingRaw,
+    style,setStyle,bindingRaw,holdMode:()=>values.HoldMode,
     refreshStyle(){if(values.GlyphStyle==='Auto')setStyle('Auto')},
     device(p){isPad=p;prompts();if(page===1)preview()},
     enter(){isPad=api.padMode();open(0)},
