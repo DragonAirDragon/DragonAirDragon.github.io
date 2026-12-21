@@ -1,0 +1,29 @@
+#trackedQuest{font:400 1.8cqw/1.35 var(--ui-font);white-space:nowrap;max-width:none;text-shadow:0 .09cqw .22cqw #07081b,0 0 .62cqw #0b0b1c}
+#trackedQuest:before{width:3.1cqw;height:3.1cqw;top:50%;left:-3.6cqw;transform:translateY(-50%)}
+#trackedQuest.is-side:before{background-image:url(../silver-quill.svg);filter:drop-shadow(0 .18cqw .2cqw #090722)}
+#trackedQuest.is-side{color:#d7efff}
+#trackedQuest:hover{color:#ffe49e}
+#journal.quests #progress{display:none}
+#journal.quests #painting{background-position:center 40%;mask-image:linear-gradient(to right,transparent,#000 38%)}
+#journal.quests:after{background:linear-gradient(0deg,#0c0b1c 3%,#101021f5 30%,#11101fba 48%,transparent 72%,#100e1dee 91%,#0c0a18 100%),linear-gradient(90deg,#0a0b1bd6 12%,#0c10209e 35%,transparent 70%)}
+#journal.quests .jleft{justify-content:center;padding:0}
+#journal.quests #list{padding-block:1cqw}
+#journal.quests #list h3{margin:0 0 1.1cqw 2.3cqw;font:400 1.45cqw/1.4 var(--ui-font);color:#e8c788;letter-spacing:.13em;text-transform:uppercase}
+#journal.quests #list button+h3{margin-top:4cqw;color:#b9dafd}
+#journal.quests #list button{gap:1cqw;font:400 2.25cqw/1.1 var(--ui-font)}
+#journal.quests #list button img{width:2.86cqw;height:3.55cqw;object-fit:contain}
+#journal.quests #list button.selected img{filter:brightness(.34)}
+#journal.quests #list button[aria-current=true]:after,#journal.quests #read:disabled:before{content:'';display:inline-block;width:.66cqw;height:.66cqw;transform:rotate(45deg);background:currentColor;outline:.12cqw solid;outline-offset:.25cqw}
+#journal.quests #list button[aria-current=true]:after{margin-left:auto;margin-right:4.7cqw}
+#journal.quests #list button[aria-current=true]:not(.selected):after{color:#ffe1a0}
+#journal.quests #record{padding:1cqw 0 0}
+#journal.quests #record small{font:400 1.4cqw/1.25 var(--ui-font);letter-spacing:.13em}
+#journal.quests #record small.is-side{color:#bde6ff}
+#journal.quests #record h2{font:400 3.8cqw/1.1 var(--ui-font);margin:.65cqw 0 1cqw}
+#journal.quests #record p{font:400 1.73cqw/1.35 var(--ui-font);max-width:48cqw}
+#journal.quests #record .objective{font-size:1.95cqw;color:#ffe1a0;position:relative;padding-left:2.4cqw;margin-top:1.45cqw;padding-top:1.15cqw}
+#journal.quests #record .objective:before{content:'';position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,#ffe4aa80,transparent)}
+#journal.quests #record .objective:after{content:'';position:absolute;left:.32cqw;top:2.06cqw;width:.82cqw;height:.82cqw;transform:rotate(45deg);background:currentColor;outline:.12cqw solid;outline-offset:.26cqw}
+#journal.quests #record .objective.is-side{color:#bde6ff}
+#journal.quests #read:disabled{opacity:.95;color:#ffe1a0;cursor:default}
+#journal.quests #read:disabled:before{margin:0 .9cqw 0 .4cqw}

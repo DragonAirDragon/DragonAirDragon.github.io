@@ -1,20 +1,40 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],path=k=>'frames/'+k+'.webp';
 const screens=all('nav a').map(a=>a.hash.slice(1));
-let mode='menu',choice=0,tab=0,sel=[0,0,0],empty=false,save=false,day=false,readMode=false;
+let mode='menu',choice=0,tab=0,sel=[0,0,0,0],empty=false,save=false,day=false,readMode=false;
 function choose(i){if(i===1&&!save)return;choice=i;all('.choices button').forEach((el,j)=>el.classList.toggle('selected',i===j));window.aimAt?.(i);if(mode==='menu')before(['E004','E001','E007','E006'][i])}
 function inspect(v){for(const s of ['.choices','.logo','#menu .keyline','.shade'])$(s).hidden=v}
 
 let side=false, controller=false, count=0, flashTimer;
 const hudStudy=mountDreamHUD($('#hud'),$('.hudPanel'),true);
+const quests=[
+ {title:'The Backyard Well',group:'Main Quests',feather:'feather.svg',art:path('W001'),goal:'Find the Stillness Echo Light.',description:'A glimmer of Stillness lingers near the old well. Follow its glow through the backyard.'},
+ {title:'Matchi Matchi',group:'Side Quests',feather:'silver-quill.svg',art:'play/match/front.webp',goal:'Follow the light to the stall.',description:'A warm lantern shines between the cherry trees. The merchant has something brewing for me.'}
+];
+const questTab=3;
+function showTrackedQuest(){
+ const button=$('#trackedQuest'),q=quests[Number(side)];
+ button.textContent=q.goal;
+ button.classList.toggle('is-side',side);
+ button.setAttribute('aria-label',q.goal+' Open Quests');
+}
+showTrackedQuest();
 function track(v){
  side=v;if(mode==='hud')hudWorld.track(side,day);
- for(const [button,active] of [[$('#optional'),v],[$('#primary'),!v]])button.setAttribute('aria-pressed',String(active))
+ showTrackedQuest();
 }
-$('#primary').onclick=()=>track(false);$('#optional').onclick=()=>track(true);
-$('.orb').onclick=()=>{
- $('#balance').textContent=++count;$('#gain').textContent='+1';$('.orb').classList.add('gain');
- clearTimeout(flashTimer);flashTimer=setTimeout(()=>{$('.orb').classList.remove('gain');$('#gain').textContent=''},850)
-};
+function openQuests(){
+ tab=questTab;sel[tab]=Number(side);
+ location.hash='journal';
+}
+$('#trackedQuest').onclick=openQuests;
+function showOrbs(total=count,gain=0){
+ clearTimeout(flashTimer);
+ $('#balance').textContent=total;
+ $('#gain').textContent=gain?'+'+gain:'';
+ $('.orb').classList.toggle('gain',gain>0);
+ if(gain)flashTimer=setTimeout(()=>showOrbs(total),2500);
+}
+$('.orb').onclick=()=>showOrbs(++count,1);
 function backgrounds(){
  before(day?'A037':'W006');$('#world').src=path(day?'A037':'W001');$('#hud').classList.toggle('day',day);
  $('#world').className='world'+(day?' day':'');
@@ -29,10 +49,26 @@ function moons(total){
  const pieces=['M4 35A30 30 0 0 1 43 4L27 17 30 27Z','M5 38L31 30 43 59A30 30 0 0 1 5 38Z','M46 6A30 30 0 0 1 46 58L34 29 31 18Z'];
  return '<div class="measure" aria-hidden="true">'+Array.from({length:4},(_,j)=>'<svg viewBox="0 0 68 64" class="'+(total>=3*j+3?'whole':'')+'">'+pieces.map((p,i)=>'<path d="'+p+'" class="'+(total>3*j+i?'lit':'')+'"/>').join('')+(total>=3*j+3?'<path class="shadow" d="M37 4Q6 28 39 60Q8 62 4 34Q4 6 37 4Z"/>':'')+'</svg>').join('')+'</div>'
 }
+function questRecord(){
+ const i=sel[tab],q=quests[i];
+ $('#painting').className='';
+ $('#painting').style.backgroundImage='url('+q.art+')';
+ $('#list').innerHTML=quests.map((row,j)=>'<h3>'+row.group+'</h3><button aria-pressed="'+(j===i)+'" aria-current="'+(j===Number(side))+'" class="'+(j===i?'selected':'')+'"><img alt="" src="'+row.feather+'">'+row.title+'</button>').join('');
+ all('#list button').forEach((b,j)=>b.onclick=()=>{sel[tab]=j;journal();$('#stage').focus({preventScroll:true})});
+ $('#record').innerHTML='<small class="'+(i?'is-side':'')+'">'+(i?'Side quest':'Main quest')+'</small><h2>'+q.title+'</h2><p>'+q.description+'</p><p class="objective'+(i?' is-side':'')+'">'+q.goal+'</p>';
+ $('#record').scrollTop=0;
+ $('#read').hidden=false;
+ $('#read').disabled=i===Number(side);
+ journalKeys();
+}
 function journal(read=false){
- readMode=read;$('#journal').classList.toggle('reading',read);before([empty?'W002':'W005','W007','W004'][tab]);
- const i=sel[tab],rows=pages[tab],f=empty?0:7,need=n=>!tab&&3*(n+1)>f,locked=need(i)||rows[i][0]==='???';
+ readMode=read;$('#journal').classList.toggle('reading',read);
+ $('#journal').classList.toggle('quests',tab===questTab);
+ before([empty?'W002':'W005','W007','W004','W005'][tab]);
  all('.tabs button').forEach((b,j)=>b.classList.toggle('active',tab===j));
+ if(tab===questTab)return questRecord();
+ $('#read').disabled=false;
+ const i=sel[tab],rows=pages[tab],f=empty?0:7,need=n=>!tab&&3*(n+1)>f,locked=need(i)||rows[i][0]==='???';
  const paint=$('#painting');
  const picture=rows[i][1];
  const isolated=tab===1||picture?.endsWith('.webp');
@@ -48,12 +84,30 @@ function journal(read=false){
  all('#list button').forEach((b,j)=>b.onclick=()=>{sel[tab]=j;journal()});
  let [t,,...ps]=rows[i];
  $('#record').innerHTML=locked?'<h2>Locked</h2><p>'+(need(i)?'Collect '+(3*(i+1)-f)+' more fragments.':ps[0])+'</p>':'<small>'+['Memory','Character','Collection'][tab]+'　'+(i+1).toString().padStart(2,'0')+'</small><h2>'+t+'</h2>'+(read?ps:ps.slice(0,1)).map(p=>'<p>'+p+'</p>').join('');
- $('#record').scrollTop=0;$('#read').hidden=locked;
- journalKeys();const el=$('#list .selected');if(el&&!read)$('#list').scrollTop=el.offsetTop-$('#list').firstElementChild.offsetTop-$('#list').clientHeight*.45;
+ $('#record').scrollTop=0;$('#read').hidden=locked;journalKeys();
+ const el=$('#list .selected');if(el&&!read)$('#list').scrollTop=el.offsetTop-$('#list').firstElementChild.offsetTop-$('#list').clientHeight*.45;
 }
-all('.tabs button').forEach((b,j)=>b.onclick=()=>{tab=j;journal()});
-$('#read').onclick=()=>journal(!readMode);
+all('.tabs button').forEach((b,j)=>b.onclick=()=>{tab=j;journal();$('#stage').focus({preventScroll:true})});
+$('#read').onclick=()=>{
+ if(tab!==questTab)return journal(!readMode);
+ track(sel[tab]===1);
+ journal();
+ $('#stage').focus({preventScroll:true});
+};
 $('#back').onclick=()=>readMode?journal():location.hash='hud';
+function journalAction(){
+ return tab===questTab?($('#read').disabled?'Tracked':'Track'):readMode?'List':'Read';
+}
+function changeJournal(k,step){
+ if(step&&readMode)$('#record').scrollBy(0,step*60);
+ else if(step){const n=(tab===questTab?quests:pages[tab]).length;sel[tab]=(sel[tab]+step+n)%n;journal()}
+ if(k==='ArrowRight'||k==='ArrowLeft'){
+  const n=all('.tabs button').length;
+  tab=(tab+(k==='ArrowRight'?1:-1)+n)%n;journal()
+ }
+ if(k==='Enter'&&!$('#read').hidden)$('#read').click();
+ if(k==='Escape')$('#back').click();
+}
 
 let previewPad=false,detectedPad='Xbox';
 const icons=window.LunorisKeys;
@@ -70,7 +124,8 @@ function moves(){
 }
 function journalKeys(){
  const keys=[promptIcon(['ArrowLeft','ArrowRight'],'horizontal'),promptIcon(['ArrowUp','ArrowDown'],'vertical'),promptIcon('Enter',0),promptIcon('Esc',1)];
- const labels=['Section','Select',readMode?'List':'Read','Back'];
+ const labels=['Section','Select',journalAction(),'Back'];
+ if($('#read').disabled)keys[2]='';
  all('#journal .keyline > *').forEach((el,i)=>el.innerHTML=keys[i]+' '+labels[i]);
 }
 function usePad(active,force=false){
@@ -90,17 +145,11 @@ function action(k){
   if(k===' ')inspect(!$('.choices').hidden);
   if(k==='Escape')inspect(false);
  }
- if(mode==='journal'){
-  if(step&&readMode)$('#record').scrollBy(0,step*60);
-  else if(step){const n=pages[tab].length;sel[tab]=(sel[tab]+step+n)%n;journal()}
-  if(k==='ArrowRight'||k==='ArrowLeft'){tab=(tab+(k==='ArrowRight'?1:2))%3;journal()}
-  if(k==='Enter'&&!$('#read').hidden)$('#read').click();
-  if(k==='Escape')$('#back').click();
- }
+ if(mode==='journal')changeJournal(k,step);
  if(mode==='hud'){
   if(k==='Escape'||k==='p'||k==='P')return openView('pause');
   if(k==='j'||k==='J')return openView('journal');
-  hudStudy.handle(k);if(k==='Enter')track(!side);
+  hudStudy.handle(k);if(k==='Enter')openQuests();
  }
 }
 window.addEventListener('keydown',e=>{
@@ -110,12 +159,18 @@ window.addEventListener('keydown',e=>{
   return;
  }
  const k=e.key;
- if(e.target.closest('#petTools select')&&!['Escape','Tab'].includes(k))return;
+ if(e.target.closest('#petTools select,#companionTools select')&&!['Escape','Tab'].includes(k))return;
  if(!$('#exitTitle').hidden){e.preventDefault();if(!e.repeat)unfreeze();return}
- if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools')&&(k==='Enter'||k===' '))return;
+ if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools')&&(k==='Enter'||k===' '))return;
  if(e.target.closest('.hudPanel input')&&k!=='Escape')return;
  if(e.repeat&&['Enter','Escape',' '].includes(k))return e.preventDefault();
  if(!previewPad)usePad(false);
+ if(mode==='journal'&&tab===questTab&&['PageUp','PageDown'].includes(k)){
+  e.preventDefault();
+  const record=$('#record');
+  record.scrollBy(0,record.clientHeight*(k==='PageUp'?-.8:.8));
+  return;
+ }
  if(mode==='hud'&&hudWorld.key(e)){e.preventDefault();return}
  if(views[mode]){
   if(views[mode].key(e)){e.preventDefault();if(k.startsWith('Arrow'))uiFocus()}
@@ -184,6 +239,7 @@ function pad(t){
  const cur=Array.from({length:17},(_,i)=>!!p.buttons[i]?.pressed);
  if(!guide.open&&!original.open){
   const x=p.axes[2]||0,y=p.axes[3]||0;
+  if(mode==='journal'&&tab===questTab&&Math.abs(y)>.35)$('#record').scrollBy(0,8*y);
   views[mode]?.stick?.(x,y);
   if(mode==='hud'){
    cur[18]=x<-.65;cur[19]=x>.65;cur[20]=y<-.65&&Math.abs(x)<.65;
@@ -213,12 +269,17 @@ const guide=$('#guide');
 let wide=false,source='unreal',lastFrame='E004',lastRoute='menu',pauseProgress=true,settingsReturn='menu';
 const unityMap={D004:'U067',E003:'U006',E001:'U009',E004:'U009',E007:'U009',E006:'U009',F002:'U015',F006:'U036',F012:'U036',F007:'U052',R002:'U076'};
 Object.assign(unityMap,{W006:'U027','mm-toast':'U032',F025:'U060'});
+const prefabs={F030:'U013','focus-hope':'U013',F024:'U112',A137:'U112',A138:'U112','feed-hud':'U116','feed-hope':'U116','feed-joy':'U116','feed-stillness':'U116'};
+Object.assign(unityMap,prefabs);
+Object.assign(unityMap,{F020:'U019',F023:'U091',A123:'U038'});
 for(const id of ['unreal','unity'])$('#'+id).onclick=()=>{source=id;before(lastFrame)};
 function before(key){
  lastFrame=key;
  const unity=mode==='hud'&&key==='F025'?'U061':unityMap[key];
  const useUnity=!!unity&&source==='unity';
- $('#unity').textContent=['W006','F025','mm-toast'].includes(key)?'Unity prefab':'Unity';
+ $('#unity').textContent=prefabs[key]||['W006','F025','mm-toast','A123','F020','F023'].includes(key)?'Unity prefab':'Unity';
+ $('#unreal').textContent=mode==='journal'&&tab===questTab?'Unreal · Journal overview':key==='pet-field'?'Unreal · Field view':key==='focus-hope'?'Unreal · Echo focus':'Unreal';
+ if(mode==='journal')$('#empty').hidden=tab!==0;
  $('#unity').hidden=!unity;
  $('#unreal').disabled=!unity;
  setToggle('unity',useUnity);setToggle('unreal',!useUnity);
@@ -226,7 +287,7 @@ function before(key){
  const shot=$('#oldImg');
  if(shot.getAttribute('src')===path(key))return;
  shot.src=path(key);
- shot.className=useUnity||key==='A037'||key.startsWith('mm-')?'day':key.startsWith('E')?'home':key==='W008'?'photo':'';
+ shot.className=['A137','A138','focus-hope','feed-hud'].includes(key)?'cp-viewport':useUnity||key==='A037'||key.startsWith('mm-')||key.startsWith('feed-')||key==='pet-field'?'day':key.startsWith('E')?'home':key==='W008'?'photo':'';
  shot.alt=$('#original img').alt=useUnity?'Unity UI preview':'Unreal capture';
 }
 function solo(value){
@@ -341,6 +402,7 @@ document.addEventListener('keydown',e=>{
  document.body.classList.remove('expanded');
 });
 function changed(name,value){
+ if(name==='CompanionLabels')views['pet-status'].labels(value);
  if(name==='Brightness')stage.style.setProperty('--brightness',.4+value*1.2);
  if(name==='HUDScale')stage.style.setProperty('--hudScale',value);
  if(name==='SubtitleSize'){
@@ -364,13 +426,26 @@ function openView(name){
 }
 function start(id){
  $('#hud').classList.toggle('immersive',id==='immersive');
- count=0;$('#balance').textContent=0;track(false);day=false;
+ count=0;showOrbs();views.combat.resetRewards();track(false);day=false;
  openView('hud');
 }
-const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:()=>detectedPad};
+let petModule;
+function petScene(){
+ return petModule||=loadScript('play/petting/scene.js?v=10').catch(err=>{petModule=null;throw err});
+}
+const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:()=>detectedPad,petScene};
 const hudWorld=window.createHudWorld($('#hud'),$('.hudPanel'),shared);
 const views={
+ combat:window.createCombat($('#combat'),$('#combatTools'),{...shared,focus:uiFocus,loadScript,
+   previewOrb:gain=>showOrbs(count+gain,gain),
+   binding:(pad,action,group)=>views.settings.bindingRaw(pad,action,group),
+   toggleHold:()=>views.settings.holdMode()==='Toggle',
+   hud:()=>hudStudy.encounter(),rush:()=>hudWorld.encounter()}),
  petting:window.createPetting($('#petting'),$('#petTools'),{...shared,loadScript,focus:uiFocus}),
+ ...window.createCompanions($('#companionTools'),{...shared,focus:uiFocus,
+   previous:()=>openView(screens[screens.indexOf(mode)-1]),
+   binding:(pad,action,group)=>views.settings.bindingRaw(pad,action,group),
+   pet:(animal,level,hub)=>{views.petting.select(animal,level,hub);openView('petting')}}),
  ...window.createShowcases($('#matchTools'),{...shared,loadScript,
    binding:(pad,group,action)=>views.settings.bindingRaw(pad,action,group)}),
  pause:window.createPause($('#pause'),{...shared,go:openView,progress:()=>({day,orbs:count,show:pauseProgress})},$('#pauseLooks')),

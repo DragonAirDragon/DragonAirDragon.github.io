@@ -1,7 +1,7 @@
 #gamemode {
   overflow: hidden;
   background: #0c0b21;
-  font-family: Story, serif;
+  font-family: var(--ui-font);
 }
 #gamemode .gm-sky,
 #gamemode .gm-sky::after {
@@ -62,7 +62,7 @@
 }
 #gamemode h2 {
   margin: 0 0 5cqw;
-  font: 500 5.2cqw/1.1 Dream, serif;
+  font: 400 5.2cqw/1.1 var(--ui-font);
   letter-spacing: .06cqw;
   color: #fff3dc;
 }
@@ -84,7 +84,7 @@
   gap: 1.35cqw;
   align-items: center;
   color: #faf4ff;
-  font: 400 2.26cqw/1 LunorisMenu, serif;
+  font: 400 2.26cqw/1 var(--ui-font);
   letter-spacing: .17cqw;
   text-transform: uppercase;
   transition: color .22s;
@@ -118,7 +118,7 @@
   text-transform:none;
   letter-spacing:normal;
   gap: .35cqw;
-  font: 500 1.54cqw/1 Story, serif;
+  font: 400 1.54cqw/1 var(--ui-font);
   align-items: center;
   letter-spacing: 0;
   margin-top: .38cqw;
@@ -126,7 +126,7 @@
 #gamemode .gm-lock svg {width: 1.73cqw}
 #gamemode .gm-panel p {
   color: #e0dceb;
-  font: 400 1.79cqw/1.55 Story, serif;
+  font: 400 1.79cqw/1.55 var(--ui-font);
   margin: 2.45cqw 0 0;
   max-width: 35cqw;
 }

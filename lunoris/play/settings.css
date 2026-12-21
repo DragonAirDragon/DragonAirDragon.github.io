@@ -5,7 +5,7 @@
   overflow:hidden;
   isolation:isolate;
   user-select:none;
-  font:500 1.65cqw/1.35 Story,serif;
+  font:400 1.65cqw/1.35 var(--ui-font);
   color:#f8f3e7;
   background:#101125;
 }
@@ -22,7 +22,7 @@
 }
 #settings .ls-tabs {
   top:3%;height:12%;color:var(--muted);justify-content:space-between;gap:0;
-  font:400 1.72cqw/1.25 LunorisMenu,serif;letter-spacing:.077cqw;
+  font:400 1.72cqw/1.25 var(--ui-font);letter-spacing:.077cqw;
 }
 #settings .ls-tabs::after,#settings .ls-help::before {
   content:"";position:absolute;inset:auto -3% 0;height:1px;background:var(--rule);
@@ -59,7 +59,7 @@
 #settings .ls-row[aria-disabled=true] {opacity:.5;cursor:default}
 #settings .ls-group {
   display:flex;align-items:center;gap:1cqw;color:#efd7ac;padding:1.2cqw 0 .35cqw 3.2cqw;
-  font:600 1.95cqw Dream,serif;letter-spacing:.07cqw;
+  font:400 1.95cqw var(--ui-font);letter-spacing:.07cqw;
 }
 #settings .ls-group::after {content:"";height:1px;flex:1;background:linear-gradient(90deg,#e8ca927a,transparent)}
 #settings .ls-value {display:flex;align-items:center;justify-content:flex-end;gap:1cqw;color:#d7d9e7}
@@ -93,9 +93,9 @@
 }
 #settings .ls-preview {
   position:absolute;inset:18.5% 4.8% auto 60%;
-  font:400 1.63cqw/1.47 Story,serif;color:#e3e1e9;text-shadow:0 .15cqw .4cqw #050616;
+  font:400 1.63cqw/1.47 var(--ui-font);color:#e3e1e9;text-shadow:0 .15cqw .4cqw #050616;
 }
-#settings .ls-title {font:600 3.12cqw/1.1 Dream,serif;color:var(--light);margin:1.6cqw 0 .85cqw}
+#settings .ls-title {font:400 3.12cqw/1.1 var(--ui-font);color:var(--light);margin:1.6cqw 0 .85cqw}
 #settings .ls-scene {
   position:relative;width:35.2cqw;height:20cqw;overflow:hidden;
   mask-image:linear-gradient(transparent,#000 5% 93%,transparent),linear-gradient(90deg,transparent,#000 4% 96%,transparent);
@@ -128,11 +128,11 @@
 #settings .ls-overlay .ls-title {font-size:3.9cqw;margin:0 0 1.3cqw}
 #settings .ls-message {line-height:1.55;max-width:70cqw}
 #settings .ls-options {display:flex;gap:1.2cqw;margin-top:3cqw}
-#settings .ls-options button {position:relative;padding:.7cqw 2.6cqw;font:600 2.5cqw Dream,serif}
+#settings .ls-options button {position:relative;padding:.7cqw 2.6cqw;font:400 2.5cqw var(--ui-font)}
 #settings .ls-options .ls-focus {color:var(--light)}
 #settings .ls-sky {display:flex;justify-content:space-around;align-items:center;width:68cqw;height:11cqw;margin:1.3cqw auto;background:#050609}
 #settings .ls-sky i {width:19cqw;height:7cqw;background:url(../logo.png) center/contain no-repeat;opacity:var(--mid)}
 #settings .ls-sky i:first-child {opacity:var(--low)}
 #settings .ls-sky i:last-child {opacity:var(--high)}
 #settings .ls-message input.ls-light {width:28cqw;vertical-align:middle}
-#settings .ls-message button {font:3.3cqw/1 Dream,serif;width:6cqw;vertical-align:middle;color:var(--light)}
+#settings .ls-message button {font:3.3cqw/1 var(--ui-font);width:6cqw;vertical-align:middle;color:var(--light)}

@@ -1,7 +1,7 @@
 /* The icon width follows its SVG aspect ratio, from a square key to a spacebar. */
 .lk{
   display:inline-flex;position:relative;vertical-align:middle;flex:none;
-  width:auto;height:1em;font:normal 2.67cqw/1 Story,serif;
+  width:auto;height:1em;font:normal 2.67cqw/1 var(--ui-font);
   color:inherit;filter:drop-shadow(0 .06em .06em #07051c9c);
 }
 .lk>.lk-svg{display:block;height:1em;width:auto;flex:none}
@@ -16,7 +16,7 @@
 #hud #moves .lk{font-size:2.55cqw}
 #hud #moves>span:nth-child(2),#hud #moves>span:nth-child(2) .lk{color:#ffe59c}
 #journal .tabs button{
-  font:400 1.67cqw/1.35 LunorisMenu,serif;
+  font:400 1.67cqw/1.35 var(--ui-font);
   letter-spacing:.105cqw;text-transform:uppercase;
 }
 #guide{
@@ -35,7 +35,7 @@
 #devices button+button{border-top:1px solid #f6e2b723}
 #devices button:is(:hover,:focus-visible){background:linear-gradient(90deg,transparent,#e1cfa90c,transparent);color:#fff8e4;outline:none}
 #devices button[aria-pressed=true]{color:#fff6e3}
-#devices button b{font:400 1.83cqw/1.4 LunorisMenu,serif;text-transform:uppercase;letter-spacing:.11em;margin-bottom:.6cqw}
+#devices button b{font:400 1.83cqw/1.4 var(--ui-font);text-transform:uppercase;letter-spacing:.11em;margin-bottom:.6cqw}
 #devices button:is(:hover,:focus-visible,[aria-pressed=true]) b{color:#ffe1a3;text-shadow:0 0 .65em #ffcd7c66}
 #devices button>span{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.63cqw}
 #devices button>span:last-child{margin-top:.32cqw;gap:.88cqw}

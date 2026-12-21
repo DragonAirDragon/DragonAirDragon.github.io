@@ -182,7 +182,7 @@ window.createPetting = function createPetting(root,tools,api){
    history.replaceState(null,'',url);
   }
   try{
-   await (boot||=api.loadScript('play/petting/scene.js?v=9'));
+   await (boot||=api.petScene());
    if(!active||token!==version)return;
    scene||=window.lunorisPetScene(get('canvas'));
    await scene.show(id,level,world);
@@ -233,6 +233,9 @@ window.createPetting = function createPetting(root,tools,api){
  }
  let latestPad=0;
  return {
+  select(id,level,world){
+   name.value=id;growth.value=String(level||3);hub.value=world==='real'?'real':'dream';
+  },
   enter(){
    active=true;tools.hidden=false;document.getElementById('compare').classList.add('petting');
    refresh();tick=requestAnimationFrame(animate);

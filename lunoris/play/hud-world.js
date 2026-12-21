@@ -98,6 +98,11 @@ window.createHudWorld = function(hud,panel,api){
  return {
   enter(){active=true;device();paint(count)},
   leave(){active=false;stop()},
+  encounter(){
+   const saved=count;
+   stop();
+   return {charge:paint,restore(){paint(saved)}};
+  },
   track,device,
   key(e){
    if(e.code!=='KeyR'&&e.code!=='KeyT')return false;
