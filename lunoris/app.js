@@ -161,7 +161,7 @@ window.addEventListener('keydown',e=>{
  const k=e.key;
  if(e.target.closest('#petTools select,#companionTools select')&&!['Escape','Tab'].includes(k))return;
  if(!$('#exitTitle').hidden){e.preventDefault();if(!e.repeat)unfreeze();return}
- if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools,#exploreTools,#collectionTools,#miniTools')&&(k==='Enter'||k===' '))return;
+ if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools,#exploreTools,#collectionTools,#miniTools,#eventTools')&&(k==='Enter'||k===' '))return;
  if(e.target.closest('.hudPanel input')&&k!=='Escape')return;
  if(e.repeat&&['Enter','Escape',' '].includes(k))return e.preventDefault();
  if(!previewPad)usePad(false);
@@ -269,7 +269,7 @@ const guide=$('#guide');
 let wide=false,source='unreal',lastFrame='E004',lastRoute='menu',pauseProgress=true,settingsReturn='menu';
 const unityMap={D004:'U067',E003:'U006',E001:'U009',E004:'U009',E007:'U009',E006:'U009',F002:'U015',F006:'U036',F012:'U036',F007:'U052',R002:'U076'};
 Object.assign(unityMap,{W006:'U027','mm-toast':'U032',F025:'U060'});
-const prefabs={F030:'U013','focus-hope':'U013',F024:'U112',A137:'U112',A138:'U112','feed-hud':'U116','feed-hope':'U116','feed-joy':'U116','feed-stillness':'U116'};
+const prefabs={A202:'U096',F034:'U075',F030:'U013','focus-hope':'U013',F024:'U112',A137:'U112',A138:'U112','feed-hud':'U116','feed-hope':'U116','feed-joy':'U116','feed-stillness':'U116'};
 Object.assign(unityMap,prefabs);
 Object.assign(unityMap,{F010:'U026',F022:'U058',A169:'U138',A170:'U138',A171:'U138'});
 Object.assign(unityMap,{F020:'U019',F023:'U091',A123:'U038'});
@@ -279,7 +279,7 @@ function before(key){
  const unity=mode==='hud'&&key==='F025'?'U061':unityMap[key];
  const useUnity=!!unity&&source==='unity';
  $('#unity').textContent=prefabs[key]||['W006','F025','mm-toast','A123','F020','F023'].includes(key)?'Unity prefab':'Unity';
- $('#unreal').textContent=mode==='journal'&&tab===questTab?'Unreal · Journal overview':key==='pet-field'?'Unreal · Field view':key==='focus-hope'?'Unreal · Echo focus':'Unreal';
+ $('#unreal').textContent=key==='U136'?'Unity · legacy prefab':mode==='journal'&&tab===questTab?'Unreal · Journal overview':key==='pet-field'?'Unreal · Field view':key==='focus-hope'?'Unreal · Echo focus':'Unreal';
  if(mode==='journal')$('#empty').hidden=tab!==0;
  $('#unity').hidden=!unity;
  $('#unreal').disabled=!unity;
@@ -288,8 +288,8 @@ function before(key){
  const shot=$('#oldImg');
  if(shot.getAttribute('src')===path(key))return;
  shot.src=path(key);
- shot.className=['A137','A138','focus-hope','feed-hud'].includes(key)?'cp-viewport':useUnity||key==='A037'||key.startsWith('mm-')||key.startsWith('feed-')||key==='pet-field'?'day':key.startsWith('E')?'home':key==='W008'?'photo':'';
- shot.alt=$('#original img').alt=useUnity?'Unity UI preview':'Unreal capture';
+ shot.className=['A137','A138','focus-hope','feed-hud'].includes(key)?'cp-viewport':useUnity||key==='U136'||key==='A037'||key.startsWith('mm-')||key.startsWith('feed-')||key==='pet-field'?'day':key.startsWith('E')?'home':key==='W008'?'photo':'';
+ shot.alt=$('#original img').alt=key==='U136'?'Unity · legacy prefab':useUnity?'Unity UI preview':'Unreal capture';
 }
 function solo(value){
  wide=value;
@@ -437,6 +437,8 @@ function petScene(){
 const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:()=>detectedPad,petScene};
 const hudWorld=window.createHudWorld($('#hud'),$('.hudPanel'),shared);
 const views={
+ events:window.createEvents($('#events'),$('#eventTools'),{...shared,focus:uiFocus,go:openView,loadScript,
+   binding:(pad,action)=>views.settings.bindingRaw(pad,action),hud:()=>hudStudy.encounter()}),
  collections:window.createCollections($('#collections'),$('#collectionTools'),{...shared,focus:uiFocus,go:openView,loadScript}),
  minigames:window.createMiniGames($('#minigames'),$('#miniTools'),{...shared,focus:uiFocus,go:openView,loadScript}),
  exploration:window.createExploration($('#exploration'),$('#exploreTools'),{...shared,focus:uiFocus,go:openView,loadScript,
