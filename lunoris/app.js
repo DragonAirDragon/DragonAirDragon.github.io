@@ -160,8 +160,7 @@ window.addEventListener('keydown',e=>{
  }
  const k=e.key;
  if(e.target.closest('#petTools select,#companionTools select')&&!['Escape','Tab'].includes(k))return;
- if(!$('#exitTitle').hidden){e.preventDefault();if(!e.repeat)unfreeze();return}
- if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools,#exploreTools,#collectionTools,#miniTools,#eventTools')&&(k==='Enter'||k===' '))return;
+ if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools,#exploreTools,#collectionTools,#miniTools,#eventTools,#storyTools')&&(k==='Enter'||k===' '))return;
  if(e.target.closest('.hudPanel input')&&k!=='Escape')return;
  if(e.repeat&&['Enter','Escape',' '].includes(k))return e.preventDefault();
  if(!previewPad)usePad(false);
@@ -196,7 +195,6 @@ function onPress(i){
   if(i>=12&&i<=15)pickDevice(i===12||i===14?-1:1);
   return;
  }
- if(!$('#exitTitle').hidden){unfreeze();return}
  usePad(true);
  if(mode==='hud'&&hudWorld.pad(i))return;
  if(views[mode]?.pad(i))return;
@@ -269,7 +267,7 @@ const guide=$('#guide');
 let wide=false,source='unreal',lastFrame='E004',lastRoute='menu',pauseProgress=true,settingsReturn='menu';
 const unityMap={D004:'U067',E003:'U006',E001:'U009',E004:'U009',E007:'U009',E006:'U009',F002:'U015',F006:'U036',F012:'U036',F007:'U052',R002:'U076'};
 Object.assign(unityMap,{W006:'U027','mm-toast':'U032',F025:'U060'});
-const prefabs={A202:'U096',F034:'U075',F030:'U013','focus-hope':'U013',F024:'U112',A137:'U112',A138:'U112','feed-hud':'U116','feed-hope':'U116','feed-joy':'U116','feed-stillness':'U116'};
+const prefabs={F035:'U069',A202:'U096',F034:'U075',F030:'U013','focus-hope':'U013',F024:'U112',A137:'U112',A138:'U112','feed-hud':'U116','feed-hope':'U116','feed-joy':'U116','feed-stillness':'U116'};
 Object.assign(unityMap,prefabs);
 Object.assign(unityMap,{F010:'U026',F022:'U058',A169:'U138',A170:'U138',A171:'U138'});
 Object.assign(unityMap,{F020:'U019',F023:'U091',A123:'U038'});
@@ -417,10 +415,7 @@ function setSave(){
  save=true;$('.choices button:nth-child(2)').disabled=false;setToggle('save',true);
 }
 function openView(name){
- if(name==='quit'){
-  if(mode==='menu'){showTitle();return}
-  closing=true;name='menu';
- }
+ if(name==='quit'){views.story.select('title');name='story'}
  if(name==='respawn'){hudStudy.respawn();name='hud'}
  if(name==='hud')setSave();
  location.hash=name;
@@ -428,7 +423,7 @@ function openView(name){
 function start(id){
  $('#hud').classList.toggle('immersive',id==='immersive');
  count=0;showOrbs();views.combat.resetRewards();track(false);day=false;
- openView('hud');
+ views.story.newGame();openView('story');
 }
 let petModule;
 function petScene(){
@@ -437,6 +432,7 @@ function petScene(){
 const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:()=>detectedPad,petScene};
 const hudWorld=window.createHudWorld($('#hud'),$('.hudPanel'),shared);
 const views={
+ story:window.createStory($('#story'),$('#storyTools'),{...shared,focus:uiFocus,go:openView,loadScript,settings:()=>views.settings}),
  events:window.createEvents($('#events'),$('#eventTools'),{...shared,focus:uiFocus,go:openView,loadScript,
    binding:(pad,action)=>views.settings.bindingRaw(pad,action),hud:()=>hudStudy.encounter()}),
  collections:window.createCollections($('#collections'),$('#collectionTools'),{...shared,focus:uiFocus,go:openView,loadScript}),
@@ -460,14 +456,6 @@ const views={
  gamemode:window.createGameMode($('#gamemode'),{...shared,back:()=>openView('menu'),start}),
  settings:window.createSettings($('#settings'),{...shared,back:()=>openView(settingsReturn),changed})
 };
-let closing=false;
-function showTitle(){
- inspect(true);$('#exitTitle').hidden=false;
-}
-function unfreeze(){
- $('#exitTitle').hidden=true;inspect(false);choose(save?1:0);
-}
-$('#exitTitle button').onclick=unfreeze;
 function selectMenu(i){
  if(i===1&&!save)return;
  choose(i);openView(['gamemode','hud','settings','quit'][i]);
@@ -498,7 +486,6 @@ function route(){
   if(url.protocol!=='file:')history.replaceState(null,'',url);
  }
  if(!screens.includes(mode))mode='menu';
- $('#exitTitle').hidden=true;
  for(const name of screens)$('#'+name).hidden=name!==mode;
  for(const link of all('nav a')){
   const active=link.hash==='#'+mode;
@@ -515,12 +502,11 @@ function route(){
  controls();
  if(mode!=='hud')hudStudy.stop();
  if(mode==='menu'){
-  menuKeys();inspect(false);choose(lastRoute==='pause'&&save?1:choice);loadDream();
-  if(closing){closing=false;showTitle()}
+  menuKeys();inspect(false);choose(lastRoute==='story'?(save?1:0):lastRoute==='pause'&&save?1:choice);loadDream();
  }
  if(mode==='hud'){backgrounds();moves();hudWorld.enter();hudWorld.track(side,day)}
  if(mode==='journal')journal();
- if(mode==='settings')settingsReturn=lastRoute==='pause'?'pause':'menu';
+ if(mode==='settings')settingsReturn=['pause','story'].includes(lastRoute)?lastRoute:'menu';
  views[mode]?.enter(lastRoute);
  stage.focus({preventScroll:true});
 }

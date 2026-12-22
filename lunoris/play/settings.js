@@ -313,12 +313,16 @@ window.createSettings = function (root, api) {
     })
     modal.refresh=()=>{$('.ls-message').innerHTML=message()}
   }
+  // Match LunorisDisplay::LogoGrey on first launch and in Settings > Graphics.
+  function logoLevels(value){
+    const gamma=.4+.012*value
+    return [.06,.4,1].map(level=>Math.pow(level,1/gamma))
+  }
   function calibrate(delta){
     modal.light=clamp(modal.light+delta,0,100)
-    const f=modal.light/100
-    $('.ls-sky').style.setProperty('--low',Math.pow(f,3))
-    $('.ls-sky').style.setProperty('--mid',.22+.78*f)
-    $('.ls-sky').style.setProperty('--high',.6+.8*f)
+    const levels=logoLevels(modal.light)
+    const keys=['--low','--mid','--high']
+    keys.forEach((key,i)=>$('.ls-sky').style.setProperty(key,levels[i]))
     $('.ls-percent').textContent=modal.light+'%'
     $('.ls-light').value=modal.light
     $('.ls-light').style.setProperty('--pct',modal.light+'%')
@@ -459,9 +463,11 @@ window.createSettings = function (root, api) {
   return {
     key,pad,
     style,setStyle,bindingRaw,holdMode:()=>values.HoldMode,
+    logoLevels,getValue:name=>values[name],
+    setBrightness(value){put(graphics.find(r=>r.id==='Brightness'),clamp(value,0,100))},
     refreshStyle(){if(values.GlyphStyle==='Auto')setStyle('Auto')},
     device(p){isPad=p;prompts();if(page===1)preview()},
-    enter(){isPad=api.padMode();open(0)},
+    enter(from){isPad=api.padMode();open(from==='story'?1:0)},
     leave(){clearInterval(timer);modal?.undo?.();modal=null;$('.ls-overlay').hidden=true}
   }
 }
