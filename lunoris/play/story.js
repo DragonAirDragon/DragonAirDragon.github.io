@@ -33,6 +33,10 @@ window.createStory=function(root,tools,api){
   [96.7,99.9,"lunora","No. No one."]
  ];
  const query=new URLSearchParams(location.search);
+ const loads={slides:'Slideshow',glass:'Shattered Glass',void:'Dream Door',nightmare:'Nightmare'};
+ const loadNames=Object.keys(loads);
+ let previewLoad=loadNames.includes(query.get('loading'))?query.get('loading'):'slides';
+ let showTips=false;
  let name=names.includes(query.get('scene'))?query.get('scene'):'warning';
  let s,active=false,frame,last,house,pending,worldError,calibrated=false,flow=false,sound=true;
  let tipIndex=0,runNext=false,stepNo=0,pausedByPage=false;
@@ -44,27 +48,28 @@ window.createStory=function(root,tools,api){
  <div class="st-stars" aria-hidden="true"></div>
  <div class="st-panel st-warning" hidden>
   ${moon}
-  <h1>Photosensitivity &amp; Motion Sickness Warning</h1>${line}
+  <h1>Photosensitivity &amp; Motion Sickness Warning</h1>
   <p>This game utilizes pulsing lights, rapid screen darkening, and intense camera effects (such as screen shake and motion blur). These visual effects are set to full intensity by default and may trigger discomfort, motion sickness, or epileptic seizures in susceptible individuals, even those with no prior medical history.</p>
   <p>If you experience dizziness, altered vision, eye or muscle twitching, or disorientation, stop playing immediately and consult a doctor.</p>
   <div class="st-actions">${pick('continue','Continue')}${pick('adjust','Adjust Settings')}</div>
  </div>
  <button class="st-panel st-title" data-op="enter" hidden>
-  <video playsinline muted loop preload="none"></video>
+  <video class="st-backdrop" playsinline muted loop preload="none"></video>
   <img src="logo.png" alt="Lunoris">
+  <video class="st-nebula" aria-hidden="true" playsinline muted loop preload="none"></video>
   <span class="st-any"></span>
  </button>
  <div class="st-panel st-brightness" hidden>
-  <h1>Brightness</h1>${line}
+  <h1>Brightness</h1>
   <p>Move the slider until the left logo is barely visible and the right one is bright.</p>
   <div class="st-logos">${['Barely visible','Balanced','Bright'].map(t=>'<div><img src="logo.png" alt="Lunoris"><span>'+t+'</span></div>').join('')}</div>
   <div class="st-slider">${pick('less','‹')}<input type="range" min="0" max="100" step="1" value="50" aria-label="Brightness">${pick('more','›')}<output>50%</output></div>
-  <div class="st-actions">${pick('confirm','Confirm')}</div>
+  <div class="st-actions"><button class="chosen" data-op="confirm">Confirm</button></div>
  </div>
  <div class="st-panel st-loading" hidden>
   <div class="st-skies"></div>
-  <div class="st-loadmark">${moon}<div>Loading<span>...</span></div></div>
-  <p class="st-tip"></p>
+  <video class="st-travel" aria-hidden="true" playsinline muted loop preload="none" hidden></video>
+  <div class="st-copy" hidden><span>Loading...</span><p class="st-tip"></p></div>
  </div>
  <div class="st-panel st-chapter" hidden>
   <video playsinline preload="none"></video>
@@ -73,15 +78,16 @@ window.createStory=function(root,tools,api){
  </div>
  <div class="st-panel st-home" hidden>
   <canvas aria-label="Lunora’s house"></canvas><div class="st-shadows"></div>
-  <div class="st-goal"><img src="feather.svg" alt="">It’s late. Go to bed.</div>
-  <button class="st-lesson" data-op="lesson"></button>
-  <button class="st-sleep" data-op="sleep"></button>
+  <div class="task st-goal" role="status"><button class="tracked-quest" disabled>It’s late. Go to bed.</button></div>
+  <button class="ev-context st-lesson" data-op="lesson"></button>
+  <button class="ev-marker near st-sleep" data-op="sleep"></button>
   <div class="st-dream"></div>
  </div>
  <div class="st-black"></div>
  <div class="st-chaptername"><span>Chapter 1</span>${line}<h1>Dream Realm</h1></div>
- <div class="st-key keyline"></div><div class="st-busy">${moon}</div>`;
- const stars=$('.st-stars'),title=$('.st-title video'),film=$('.st-chapter video'),captions=$('.st-sub'),skip=$('.st-skip'),resume=$('.st-resume');
+ <div class="st-key keyline"></div><div class="st-busy" aria-label="Loading"></div>`;
+ const stars=$('.st-stars'),title=$('.st-backdrop'),nebula=$('.st-nebula'),travel=$('.st-travel');
+ const film=$('.st-chapter video'),captions=$('.st-sub'),skip=$('.st-skip'),resume=$('.st-resume');
  const lesson=$('.st-lesson'),task=$('.st-goal'),sleep=$('.st-sleep'),keys=$('.st-key'),card=$('.st-chaptername'),black=$('.st-black'),busy=$('.st-busy');
  const slider=$('.st-slider input'),warning=[...root.querySelectorAll('.st-warning button')];
  const skies=$('.st-skies'),canvas=$('canvas'),dream=$('.st-dream');
@@ -96,6 +102,7 @@ window.createStory=function(root,tools,api){
  }
  function mute(){
   film.volume=volume()*get('VoiceVolume')*.01;
+  travel.volume=volume()*get('SFXVolume')*.0065;
   for(const a of sounds)a.volume=volume()*get('SFXVolume')*.01*a.gain;
  }
  function silence(){for(const a of sounds)a.pause();sounds.clear()}
@@ -106,12 +113,18 @@ window.createStory=function(root,tools,api){
  }
  function toolbar(){
   let extra='';
-  if(name==='loading')extra=option('tip','Next tip')+option('slide','Next image');
+  if(name==='loading'&&!flow){
+   extra=loadNames.map(id=>'<button data-op="'+id+'" aria-pressed="'+(s.load===id)+'">'+loads[id]+'</button>').join('');
+   if(s.load==='slides')extra+=option('slide','Next image')+option('tips',showTips?'Hide text':'Show text');
+   if(s.load==='slides'&&showTips)extra+=option('tip','Next tip');
+   if(s.ready)extra+=option('continue','Continue');
+  }
   if(name==='chapter'&&s.phase==='film')extra=option('play',film.paused?'Play':'Pause')+option('card','Chapter card');
   if(name==='home'&&!['sleep','dream','bed'].includes(s.phase))extra=option('walk',s.auto?'Stop':'Walk to bed')+option('bed','By the bed');
   if(name==='brightness')extra=option('resetValue','Default');
+  const enableAudio=name==='loading'&&s.load==='glass'&&travel.hasAttribute('src')&&travel.muted&&sound;
   tools.innerHTML=names.map(id=>'<button data-scene="'+id+'" aria-pressed="'+(id===name)+'">'+list[id][0]+'</button>').join('')+
-   '<div>'+extra+option('restart','Restart')+option('sound',sound?'Sound on':'Sound off')+'</div>';
+   '<div>'+extra+option('restart','Restart')+(enableAudio?option('unmute','Enable sound'):option('sound',sound?'Sound on':'Sound off'))+'</div>';
  }
  function show(el,a){el.hidden=a<=0;if(a>0)el.style.opacity=clamp(a)}
  function phase(p){
@@ -126,10 +139,7 @@ window.createStory=function(root,tools,api){
   }else if(name==='title'){
    $('.st-any').innerHTML=api.padMode()?'Press any button':'Press any key';
   }else if(name==='brightness'){
-   html='<span>'+prompt(['ArrowLeft','ArrowRight'],'horizontal')+'Adjust</span>'+action('resetValue','Default','R',2);
-   $('.st-brightness [data-op=confirm]').innerHTML=prompt('Enter',0)+'Confirm';
-  }else if(name==='loading'){
-   if(s.ready)html=action('continue','Continue');
+   html='<span>'+prompt(['ArrowLeft','ArrowRight'],'horizontal')+'Adjust</span>'+action('resetValue','Default','R',2)+action('confirm','Select');
   }else if(name==='chapter'){
    if(film.muted&&sound&&s.phase==='film')html=action('unmute','Enable sound','M',3);
    skip.innerHTML='<span>'+prompt('R',2)+'</span>Skip';
@@ -141,7 +151,7 @@ window.createStory=function(root,tools,api){
    }else if(s.phase==='move'){
     lesson.innerHTML=prompt(['Move forward','Move left','Move back','Move right'].map(a=>bind(a,false)),'LS')+'<span>Move</span>';
    }else if(s.phase==='bed'){
-    sleep.innerHTML=prompt(bind('Interact',false),bind('Interact',true))+'Sleep';
+    sleep.innerHTML='<span>'+prompt(bind('Interact',false),bind('Interact',true))+'Sleep</span>';
    }else if(s.phase==='dream')html=action('finish','Continue');
   }
   keys.innerHTML=html;toolbar();
@@ -154,6 +164,43 @@ window.createStory=function(root,tools,api){
  }
  function selectTip(i){
   tipIndex=mod(i,tips.length);$('.st-tip').textContent=tips[tipIndex];
+ }
+ function releaseVideo(video){
+  video.pause();
+  if(video.hasAttribute('src')){video.removeAttribute('src');video.load()}
+ }
+ function startLoop(video){
+  if(!video.hasAttribute('src')||blocked())return;
+  const src=video.src;
+  video.play().catch(err=>{
+   if(err.name!=='NotAllowedError'||video.muted||video.src!==src||blocked())return;
+   video.muted=true;
+   video.play().catch(()=>{});
+   toolbar();
+  });
+ }
+ function loop(video,key){
+  releaseVideo(video);
+  video.poster=folder+key+'.webp';
+  if(s.reduce)return;
+  video.muted=key!=='glass'||!sound;
+  if(video===travel)mute();
+  video.src=folder+key+'.mp4';
+  startLoop(video);
+ }
+ function setLoading(id){
+  if(!flow)previewLoad=id;
+  s.load=root.dataset.loading=id;
+  s.slideStart=s.time;s.slide=0;
+  skies.hidden=id!=='slides';
+  travel.hidden=!skies.hidden;
+  $('.st-copy').hidden=skies.hidden||!showTips;
+  if(id==='slides'){
+   releaseVideo(travel);
+   if(!skies.children.length)skies.innerHTML=[1,2,3].map(n=>'<img alt="" src="'+folder+'mist'+n+'.webp">').join('');
+   selectTip(tipIndex);drawSlides();
+  }else loop(travel,id);
+  toolbar();
  }
  function prepareHouse(){
   if(house||pending)return;
@@ -199,7 +246,9 @@ window.createStory=function(root,tools,api){
   if(s){s.holding=false;s.hold=0;s.pressed=false}
  }
  function choose(id){
-  clearInput();silence();film.pause();title.pause();pausedByPage=false;
+  clearInput();silence();film.pause();pausedByPage=false;
+  for(const video of [title,nebula,travel])releaseVideo(video);
+  delete root.dataset.loading;
   name=id;root.dataset.scene=id;root.dataset.ready='false';
   const reduce=get('AntiMotionSickness')||get('ReduceFlashes')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.classList.toggle('st-still',reduce);
@@ -211,15 +260,12 @@ window.createStory=function(root,tools,api){
   if(id==='warning'){
    warning.forEach(b=>b.disabled=true);phase('warning');
   }else if(id==='title'){
-   title.src=folder+'title.mp4';title.poster=folder+'title.webp';title.muted=true;
-   if(!reduce)title.play().catch(()=>{});
+   loop(title,'title');loop(nebula,'nebula');
    $('.st-title').disabled=true;phase('title');
   }else if(id==='brightness'){
    brightness(s.light);phase('brightness');
   }else if(id==='loading'){
-   if(!skies.children.length)skies.innerHTML=[1,2,3].map(n=>'<img alt="" src="'+folder+'mist'+n+'.webp">').join('');
-   for(const node of skies.children)node.style.opacity=0;
-   selectTip(tipIndex);prepareHouse();
+   setLoading(flow?'slides':previewLoad);prepareHouse();
    film.preload='auto';if(!film.src)film.src=folder+'prologue.mp4';
    phase('loading');
   }else if(id==='chapter'){
@@ -231,8 +277,7 @@ window.createStory=function(root,tools,api){
   }else{
    prepareHouse();phase('look');
   }
-  if(id!=='chapter'&&film.src&&id!=='loading'){film.removeAttribute('src');film.load()}
-  if(id!=='title'&&title.src){title.removeAttribute('src');title.load()}
+  if(id!=='chapter'&&id!=='loading')releaseVideo(film);
   toolbar();
  }
  function ready(){
@@ -282,17 +327,25 @@ window.createStory=function(root,tools,api){
   if(s.distance>=house.length&&s.auto){s.auto=false;toolbar()}
   const [x,y]=house.frame(s,dt);
   show(lesson,['look','move'].includes(s.phase)?(s.time-s.phaseAt)/.3:0);
-  show(task,['walk','bed'].includes(s.phase)?(s.time-s.phaseAt)/.3:0);
+  // Keep the objective steady when the player enters or leaves interaction range.
+  if(['walk','bed'].includes(s.phase))s.goalAt??=s.time;
+  show(task,s.goalAt==null?0:(s.time-s.goalAt)/.3);
   show(sleep,s.phase==='bed'?(s.time-s.phaseAt)/.27:0);
   sleep.style.left=x+'%';sleep.style.top=y+'%';
  }
- function loadScreen(){
-  const time=s.time+s.slide*5.5;
+ function drawSlides(){
+  const time=s.time-s.slideStart+s.slide*5.5;
   const cur=Math.floor(time/5.5)%3,blend=s.reduce?0:clamp((time%5.5-4)/1.5);
-  [...skies.children].forEach((el,i)=>el.style.opacity=i===cur?1-blend:i===(cur+1)%3?blend:0);
+  // Keep the incoming slide opaque behind the fading one, including 3 -> 1.
+  [...skies.children].forEach((el,i)=>{
+   el.style.zIndex=i===cur?1:0;
+   el.style.opacity=i===cur?1-blend:i===(cur+1)%3?1:0;
+  });
+ }
+ function loadScreen(){
+  if(s.load==='slides')drawSlides();
   const done=house&&film.readyState>=2&&s.time>=3.4;
-  if(done&&!s.ready){ready();s.loaded=s.time;$('.st-loadmark div').innerText=''}
-  if(!s.ready)$('.st-loadmark div').textContent='Loading'+'.'.repeat(1+Math.floor(s.time*2.7)%3);
+  if(done&&!s.ready){ready();s.loaded=s.time}
   if(s.ready&&flow&&s.time>s.loaded+1.6){tipIndex=mod(tipIndex+1,tips.length);choose('chapter')}
  }
  function cinematic(dt){
@@ -358,9 +411,12 @@ window.createStory=function(root,tools,api){
  function command(op){
   if(op==='prev'||op==='next')return direct(names[mod(names.indexOf(name)+(op==='prev'?-1:1),names.length)]);
   if(op==='restart')return direct(name);
-  if(op==='retry'){busy.innerHTML=moon;prepareHouse();return}
+  if(op==='retry'){busy.replaceChildren();prepareHouse();return}
   if(op==='sound'||op==='unmute'){
-   sound=op==='unmute'||!sound;if(sound)film.muted=false;mute();controls();return;
+   sound=op==='unmute'||!sound;
+   if(sound)film.muted=false;
+   if(name==='loading'&&s.load==='glass')travel.muted=!sound;
+   mute();controls();return;
   }
   if(name==='title'){
    if(s.ready){flow=true;api.go('menu')}return;
@@ -381,8 +437,13 @@ window.createStory=function(root,tools,api){
    if(op==='resetValue'||op==='extra')brightness(50);
    if(ok||op==='confirm'){prefs().setBrightness(s.light);calibrated=true;choose('loading')}
   }else if(name==='loading'){
-   if(op==='tip'||dir||op==='extra')selectTip(tipIndex+(dir||1));
-   if(op==='slide')s.slide++;
+   if(!flow){
+    if(loadNames.includes(op))setLoading(op);
+    if(dir)setLoading(loadNames[mod(loadNames.indexOf(s.load)+dir,loadNames.length)]);
+    if(op==='tips'){showTips=!showTips;$('.st-copy').hidden=!showTips;toolbar()}
+    if(op==='tip')selectTip(tipIndex+1);
+    if(op==='slide'||op==='extra'){s.slide++;s.slideStart=s.time}
+   }
    if((ok||op==='continue')&&s.ready){tipIndex=mod(tipIndex+1,tips.length);choose('chapter')}
   }else if(name==='chapter'){
    if(s.phase==='card'){if(ok&&house&&s.clock>=1)direct('home');return}
@@ -415,7 +476,7 @@ window.createStory=function(root,tools,api){
   if(name==='title'&&!['pageup','pagedown','tab','f11','f12'].includes(k)){
    if(!e.repeat)command('enter');return true;
   }
-  if(name==='chapter'&&code==='M'){if(!e.repeat)command('unmute');return true}
+  if((name==='chapter'||name==='loading'&&s.load==='glass')&&code==='M'){if(!e.repeat)command('unmute');return true}
   if(name==='chapter'&&code==='R'){if(!e.repeat)skipDown();return true}
   if(name==='home'){
    const move=motion(code);
@@ -431,7 +492,7 @@ window.createStory=function(root,tools,api){
  function pad(i){
   if(i===4||i===5){command(i===4?'prev':'next');return true}
   if(name==='title'){command('enter');return true}
-  if(name==='chapter'&&i===3&&film.muted){command('unmute');return true}
+  if(i===3&&(name==='chapter'&&film.muted||name==='loading'&&s.load==='glass'&&travel.muted)){command('unmute');return true}
   if(name==='chapter'&&i===2){skipDown();return true}
   const op=name==='home'&&i===bind('Interact',true)?'interact':({0:'accept',1:'back',2:'extra',12:'up',13:'down',14:'left',15:'right'})[i];
   if(op){command(op);return true}
@@ -444,7 +505,7 @@ window.createStory=function(root,tools,api){
   sticks.walk=Math.abs(y)>=Math.abs(x)?-y:Math.abs(x);
   if(name==='chapter'&&!p?.buttons[2]?.pressed&&s.padHold){s.holding=false;s.padHold=false}
   if(name==='chapter'&&p?.buttons[2]?.pressed)s.padHold=true;
-  if(name!=='warning'&&name!=='brightness')return;
+  if(name!=='warning'&&name!=='brightness'&&name!=='loading')return;
   const v=Math.abs(x)>Math.abs(y)?x:y;
   if(Math.abs(v)<.4)sticks.nav=0;
   else if(!sticks.nav||name==='brightness'&&t>sticks.nav){command(v>0?'right':'left');sticks.nav=t+210}
@@ -492,9 +553,10 @@ window.createStory=function(root,tools,api){
   if(blocked()){
    clearInput();
    if(!film.paused){pausedByPage=true;film.pause()}
-   title.pause();for(const a of sounds)a.pause();
+   for(const v of [title,nebula,travel])v.pause();
+   for(const a of sounds)a.pause();
   }else{
-   if(name==='title'&&!s.reduce)title.play().catch(()=>{});
+   for(const v of [title,nebula,travel])startLoop(v);
    if(pausedByPage){pausedByPage=false;startFilm()}
    for(const a of sounds)a.play().catch(()=>sounds.delete(a));
   }
@@ -510,7 +572,7 @@ window.createStory=function(root,tools,api){
  }
  function leave(){
   active=false;cancelAnimationFrame(frame);tools.hidden=true;clearInput();silence();
-  for(const video of [title,film]){video.pause();video.removeAttribute('src');video.load()}
+  for(const video of [title,nebula,travel,film])releaseVideo(video);
  }
  return {enter,leave,key,pad,analog,device:controls,select:id=>{name=id},
   newGame(){name=calibrated?'loading':'brightness';runNext=true}};

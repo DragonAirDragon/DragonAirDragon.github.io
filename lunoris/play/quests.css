@@ -1,5 +1,5 @@
-#trackedQuest{font:400 1.8cqw/1.35 var(--ui-font);white-space:nowrap;max-width:none;text-shadow:0 .09cqw .22cqw #07081b,0 0 .62cqw #0b0b1c}
-#trackedQuest:before{width:3.1cqw;height:3.1cqw;top:50%;left:-3.6cqw;transform:translateY(-50%)}
+#trackedQuest,#story .tracked-quest{font:400 1.8cqw/1.35 var(--ui-font);white-space:nowrap;max-width:none;text-shadow:0 .09cqw .22cqw #07081b,0 0 .62cqw #0b0b1c}
+#trackedQuest:before,#story .tracked-quest:before{width:3.1cqw;height:3.1cqw;top:50%;left:-3.6cqw;transform:translateY(-50%)}
 #trackedQuest.is-side:before{background-image:url(../silver-quill.svg);filter:drop-shadow(0 .18cqw .2cqw #090722)}
 #trackedQuest.is-side{color:#d7efff}
 #trackedQuest:hover{color:#ffe49e}
