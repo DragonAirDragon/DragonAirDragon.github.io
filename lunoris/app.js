@@ -154,14 +154,14 @@ function action(k){
 }
 window.addEventListener('keydown',e=>{
  if(original.open||guide.open||e.defaultPrevented)return;
- if(e.altKey||e.ctrlKey||e.metaKey){
+ if((e.altKey||e.ctrlKey||e.metaKey)&&!(mode==='minigames'&&e.ctrlKey&&!e.altKey&&!e.metaKey&&['Control','ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Shift',' '].includes(e.key))){
   if((mode==='settings'||mode==='lucid-rush')&&['Control','Alt','Meta'].includes(e.key)&&views[mode].key(e))e.preventDefault();
   return;
  }
  const k=e.key;
  if(e.target.closest('#petTools select,#companionTools select')&&!['Escape','Tab'].includes(k))return;
  if(!$('#exitTitle').hidden){e.preventDefault();if(!e.repeat)unfreeze();return}
- if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools,#exploreTools,#collectionTools')&&(k==='Enter'||k===' '))return;
+ if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools,#exploreTools,#collectionTools,#miniTools')&&(k==='Enter'||k===' '))return;
  if(e.target.closest('.hudPanel input')&&k!=='Escape')return;
  if(e.repeat&&['Enter','Escape',' '].includes(k))return e.preventDefault();
  if(!previewPad)usePad(false);
@@ -438,6 +438,7 @@ const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:(
 const hudWorld=window.createHudWorld($('#hud'),$('.hudPanel'),shared);
 const views={
  collections:window.createCollections($('#collections'),$('#collectionTools'),{...shared,focus:uiFocus,go:openView,loadScript}),
+ minigames:window.createMiniGames($('#minigames'),$('#miniTools'),{...shared,focus:uiFocus,go:openView,loadScript}),
  exploration:window.createExploration($('#exploration'),$('#exploreTools'),{...shared,focus:uiFocus,go:openView,loadScript,
    binding:(pad,action)=>views.settings.bindingRaw(pad,action),
    hud:()=>hudStudy.encounter()}),
