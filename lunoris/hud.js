@@ -8,19 +8,13 @@ function mountDreamHUD(root, panel, focused){
   ['Hope rising',66,0,71],['Bloom',88,0,100],['Both at once',28,100,100],['Withering',63,0,0]
  ];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- // Screen coordinates shared by the glass, silhouette, fracture and pulse.
- const moon={x:126,y:57,width:416,height:22,bevel:16,left:55};
- const moonSpan=moon.x+moon.width-moon.left;
- const boxes=[null,[moon.x,moon.y,moon.width,moon.height],[38,6,248,248]];
- const plate='M'+moon.bevel+' 0H'+(moon.width-moon.bevel)+'L'+moon.width+' '+moon.height+'H0Z';
+ const poolBounds=[38,6,248,248];
  const stage=document.createElement('div');
  stage.className='essence';
  find('.mist').after(stage);
  stage.innerHTML=`
- <div class="instrument" aria-hidden="true" style="--join:${moon.x/16}cqw;--overhang:${(moon.x-moon.left)/moonSpan};--pulse-end:${moon.x+moon.width}px">
- <svg class="moonSocket" viewBox="0 0 1600 900">
-  <path id="moonPlate" transform="translate(${moon.x} ${moon.y})" d="${plate}" fill="#10182f" fill-opacity=".72"/>
- </svg>
+ <div class="instrument" aria-hidden="true">
+ <canvas class="clarityStream"></canvas>
  <canvas class="glass"></canvas>
  <svg class="bezel" viewBox="0 0 1600 900">
  <defs>
@@ -30,29 +24,6 @@ function mountDreamHUD(root, panel, focused){
    <stop offset=".56" stop-color="#ffe2cb"/>
    <stop offset=".76" stop-color="#ffe2cb" stop-opacity="0"/>
   </linearGradient>
-  <linearGradient id="waterRim" x1="0" x2="0" y1="0" y2="1">
-   <stop stop-color="#f0fcff"/><stop offset=".5" stop-color="#adc9f2"/><stop offset="1" stop-color="#81aee5"/>
-  </linearGradient>
-  <linearGradient id="moonSilver" x1=".2" y1="0" x2=".49" y2="1">
-   <stop stop-color="#fffdf3"/><stop offset=".3" stop-color="#d5f1ff"/><stop offset=".67" stop-color="#80b1e9"/>
-   <stop offset=".88" stop-color="#a8d7ff"/><stop offset="1" stop-color="#f1fbff"/>
-  </linearGradient>
-  <linearGradient id="moonShade" x1=".55" y1="0" x2=".2" y2="1">
-   <stop stop-color="#e1faff"/><stop offset=".4" stop-color="#538ada"/><stop offset="1" stop-color="#3764b9" stop-opacity=".18"/>
-  </linearGradient>
-  <clipPath id="moonJoin">
-   <path d="M0 0H160V57H142L126 79V105H0Z"/>
-  </clipPath>
-  <linearGradient id="iceSky" x2=".15" y2="1">
-   <stop stop-color="#f5fdff"/><stop offset=".44" stop-color="#69dbff"/><stop offset="1" stop-color="#2876d5"/>
-  </linearGradient>
-  <pattern id="iceFacets" patternUnits="userSpaceOnUse" width="118" height="22">
-   <rect width="118" height="22" fill="url(#iceSky)"/>
-   <path fill="#307be0" d="M0 0L14 12L33 0ZM62 8L80 22L98 0Z"/>
-   <path fill="#defbff" d="M14 12L33 0L53 8ZM62 8L80 0L98 0ZM104 12L118 0V12Z"/>
-   <path fill="#3eceff" d="M14 12L53 8L36 22ZM80 22L104 12L118 22Z"/>
-   <path fill="#264ba9" d="M0 11L14 12L0 22ZM36 22L53 8L68 22ZM80 22L98 0L104 12Z"/>
-  </pattern>
   <linearGradient id="twig" x2=".21" y2="1">
    <stop stop-color="#f2d89e"/><stop offset="1" stop-color="#94a781"/>
   </linearGradient>
@@ -94,23 +65,6 @@ function mountDreamHUD(root, panel, focused){
   </g>
  </defs>
  <g class="trim" fill="none" stroke="url(#edgeTint)" stroke-linecap="round">
-  <g class="mount moonMount" stroke="none">
-   <g transform="translate(${moon.x} ${moon.y})">
-    <path class="moonFallback" fill="url(#iceFacets)"/>
-    <path d="${plate}" stroke="url(#waterRim)" stroke-width="1.8" stroke-linejoin="round"/>
-    <path class="moonCut" stroke="#d3fbff" stroke-width="2.1" stroke-linejoin="round"/>
-    <path class="moonFissure" stroke="#ecffff" stroke-width="1.3" stroke-linejoin="round"/>
-    <g class="moonFragments"/>
-   </g>
-   <g clip-path="url(#moonJoin)">
-    <g class="crescent">
-     <path fill="url(#moonSilver)" stroke="#ddf5ff" stroke-width="1.65" stroke-linejoin="round" d="M96 10A41 41 0 1 0 126 79L142 57A33 33 0 1 1 96 10Z"/>
-     <path fill="url(#moonShade)" d="M96 10A36.4 36.4 0 1 0 142 57A33 33 0 1 1 96 10Z"/>
-     <path fill="#f3fbff" opacity=".82" d="M82 17A37 37 0 0 0 100 87.8A38.5 38.5 0 0 1 82 17Z"/>
-     <path fill="#f1fcff" opacity=".93" d="M71 40Q71 50 78 51Q71 52 71 62Q71 52 64 51Q71 50 71 40"/>
-    </g>
-   </g>
-  </g>
   <g class="mount" transform="translate(162 130)">
    <circle r="81" stroke-width="2.6" stroke-opacity=".92"/>
    <path d="M-68 -5Q-69 -20 -61 -31M33 62Q47 56 56 44" opacity=".37" stroke-width="2"/>
@@ -258,93 +212,120 @@ function mountDreamHUD(root, panel, focused){
    });
   });
  }
- // The end of the fill is a single seam. Reuse its points for the WebGL
- // clip, the SVG fallback, the fracture highlight and the flying pieces.
- const canvas=find('.glass'),facets=find('.moonFallback'),cut=find('.moonCut');
- const cracks=find('.moonFissure'),fragments=find('.moonFragments');
- const offsets=[[3,-6,5,-3,1],[-1,5,-5,2,-2],[1,-4,2,-7,4],[4,-1,-5,6,0]];
- const {width:barWidth,height:barHeight,bevel}=moon;
- const round=n=>Math.round(n*100)/100;
- const outline=points=>'M'+points.map(([x,y])=>round(x)+' '+round(y)).join('L');
- function seam(level,phase){
-  const bend=bounds(Math.min(level,1-level)*19);
-  return offsets[phase%offsets.length].map((offset,i)=>{
-   const y=[0,7,10,16,barHeight][i], inset=bevel*(1-y/barHeight);
-   return [inset+(barWidth-2*inset)*level+offset*bend,y];
-  });
- }
- let fracture=0,displayLevel,originLevel,originEdge,flight=[];
- function settle(){
-  fragments.replaceChildren();
-  flight.length=0;
- }
- function shed(oldEdge,newEdge,loss){
-  // Split the actual lost strip into irregular adjacent wedges. Long strips
-  // release from right to left, with a different kick for each impact.
-  const cells=Math.min(17,Math.max(1,Math.ceil(loss*barWidth/31)));
-  const noise=k=>Math.sin(17.91*k+fracture*3.47);
-  let left=newEdge;
-  for(let i=1;i<=cells;i++){
-   const right=i===cells?oldEdge:newEdge.map(([x,y],j)=>{
-    const t=(i+noise(i*8+j)*.26)/cells;
-    return [x+t*(oldEdge[j][0]-x),y];
-   });
-   const pivot=1+(i+fracture)%3;
-   const pieces=[left.slice(0,pivot+1).concat(right.slice(0,5-pivot).reverse()),
-    left.slice(pivot).concat(right.slice(4-pivot).reverse())];
-   pieces.forEach((shape,j)=>{
-    const k=2*i+j,spin=noise(k),x=(left[pivot][0]+right[4-pivot][0])*.5;
-    const y=j?16:6, f=document.createElementNS('http://www.w3.org/2000/svg','path');
-    f.setAttribute('d',outline(shape)+'Z');
-    f.setAttribute('fill',j?'url(#iceSky)':'url(#iceFacets)');
-    f.setAttribute('stroke','#c7f5ff');
-    f.setAttribute('stroke-width','.9');
-    fragments.append(f);
-    flight.push({f,x,y,age:-.095*(1-i/cells),duration:.56+.11*spin,
-     dx:34+spin*38,dy:(j?-34:-88)+31*noise(k+8),turn:spin*163});
-   });
-   left=right;
+ // Clarity • Figma 4:145. Work in the component's own coordinate system,
+ // including glow past its edges. The diamonds pivot at the centres of their facets.
+ const canvas=find('.glass'),stream=find('.clarityStream');
+ function createStream(){
+  const output=stream.getContext('2d');
+  const radians=Math.PI/180,scale=2,pad=23,width=804,height=257;
+  const gems=[[239,98.4,11.57],[342.669,118.486,9.071],[447.072,132.147,2.484],
+              [551.096,130.257,-6.194],[654.884,113.213,-13.418]];
+  const base='play/clarity/';
+  let ribbon,gem,partial,assetsReady=false,lastLevel=-1,lastTime=-1;
+  function layer(w,h){
+   const el=document.createElement('canvas');
+   el.width=w*scale;el.height=h*scale;
+   const ctx=el.getContext('2d');
+   ctx.scale(scale,scale);
+   return ctx;
   }
- }
- function scatter(dt){
-  for(let i=flight.length-1;i>=0;i--){
-   const part=flight[i],{f,x,y,dx,dy,turn}=part;
-   part.age+=dt;
-   const t=Math.max(0,part.age/part.duration);
-   if(t>=1){f.remove();flight.splice(i,1);continue}
-   const px=x+dx*t,py=y+dy*t+95*t*t;
-   f.setAttribute('transform','translate('+round(px)+' '+round(py)+') rotate('+round(turn*t)+') scale('+round(1-.84*t)+') translate('+(-x)+' '+(-y)+')');
-   f.style.opacity=bounds((1-t)*1.8);
+  function stamp(ctx,img,x,y,w,h,angle=0,mirror=false){
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle*radians);
+   if(mirror)ctx.scale(1,-1);
+   ctx.drawImage(img,-w/2,-h/2,w,h);
+   ctx.restore();
   }
- }
- function paintMoon(level,dt,quiet){
-  if(quiet&&flight.length)settle();
-  if(displayLevel!==level){
-   const loss=(originLevel??level)-level;
-   // Coalesce tiny slider deltas. Healing always clears an unfinished burst.
-   const impact=!quiet&&loss>0&&(loss>=.025||level===0);
-   if(level>displayLevel||impact)settle();
-   if(impact)fracture++;
-   const edge=seam(level,fracture);
-   if(impact)shed(originEdge,edge,loss);
-   if(!originEdge||impact||level>=displayLevel||quiet){
-    originLevel=level;
-    originEdge=edge;
+  function load(file){
+   const img=new Image();
+   img.src=base+file;
+   return img.decode().then(()=>img);
+  }
+  // Rasterize the original layered SVGs once. No filters or parsing in the animation loop.
+  Promise.all(['stream.svg','halo.svg','mist.png','start.svg','end.svg','rays.svg',
+    'facet.svg','core.svg','light.svg','vein.svg'].map(load)).then(images=>{
+   const [line,halo,mist,start,end,rays,facet,core,light,vein]=images;
+   const r=layer(width,height);
+   r.translate(pad,0);
+   // Unlike the Figma frame, the offscreen buffer is transparent. Neutralise
+   // the line's chroma here to retain its luminosity over the changing scene.
+   r.save();r.filter='saturate(.12) brightness(1.18)';
+   stamp(r,line,374.553,109.138,748.749,49.8,.437);
+   r.restore();
+   for(let i=0;i<2;i++)stamp(r,halo,379.349,111.125,803.149,104.2,.437);
+   r.save();r.translate(372.508,128.4);r.rotate(15*radians);
+   r.beginPath();r.rect(-264.13,-62.156,528.26,124.312);r.clip();
+   r.globalCompositeOperation='overlay';r.globalAlpha=.1;
+   r.drawImage(mist,-204.33,-186.866,1012.25,1012.25);
+   r.restore();
+   stamp(r,start,220.186,95.305,29.577,58.657,-79.665,true);
+   stamp(r,end,681.056,108.075,29.577,58.657,71.781,true);
+   ribbon=r.canvas;
+   const g=layer(160,144);
+   g.translate(80,72);
+   stamp(g,rays,-1.278,0,39.731,34.081,-64.618);
+   stamp(g,facet,-4,0,122.4,148.4,-90,true);
+   stamp(g,core,0,-.564,87.464,69.464);
+   stamp(g,light,-4,0,116.4,136.4,-90,true);
+   g.globalAlpha=.06;g.globalCompositeOperation='difference';
+   stamp(g,vein,-1.5,0,35.082,22.055);
+   gem=g.canvas;
+   partial=layer(160,144);
+   stream.width=width*scale;stream.height=height*scale;
+   output.scale(scale,scale);
+   assetsReady=true;
+  }).catch(error=>console.error('Clarity artwork',error));
+  // Displace each column of the ribbon by the same travelling wave used for
+  // the centres and tangents of the stones. The stones themselves stay rigid.
+  function offset(x,time){
+   if(!time)return 0;
+   return 8.6*Math.sin(x*.0087-time*1.12)+2.4*Math.sin(x*.015+time*.71);
+  }
+  return (level,time)=>{
+   if(!assetsReady||lastLevel===level&&lastTime===time)return;
+   lastLevel=level;lastTime=time;
+   output.clearRect(0,0,width,height);
+   if(!time)output.drawImage(ribbon,0,0,width,height);
+   else{
+    // Interpolate between shared endpoints, rather than snapping each strip
+    // to the nearest pixel when the crest passes at low speed.
+    output.save();
+    let y=offset(-pad,time);
+    for(let x=0;x<width;x+=12){
+     const next=offset(x+12-pad,time);
+     output.setTransform(scale,(next-y)*scale/12,0,scale,x*scale,y*scale);
+     output.drawImage(ribbon,x*scale,0,12*scale,height*scale,0,0,12,height);
+     y=next;
+    }
+    output.restore();
    }
-   displayLevel=level;
-   const shape=[[bevel,0],...edge,[0,barHeight]];
-   if(draw)canvas.style.clipPath=polygon(shape.map(([x,y])=>[x*100/barWidth,y*100/barHeight]));
-   facets.setAttribute('d',!draw&&level>0?outline(shape)+'Z':'');
-   const broken=level>0&&level<1;
-   cut.setAttribute('d',broken?outline(edge):'');
-   const idx=fracture%2?1:2;
-   const [x,y]=edge[idx], span=Math.min(level*barWidth*.65,24);
-   const hub=[x-span*.56,fracture%2?14:9];
-   cracks.setAttribute('d',broken&&level>.035?outline([[x,y],hub,[x-span,fracture%2?11:barHeight]])+
-    outline([hub,[x-span*.72,fracture%2?barHeight:0]]):'');
-  }
-  if(flight.length)scatter(dt);
+   for(const [i,[x,y,angle]] of gems.entries()){
+    const fill=bounds(level*5-(4-i));
+    const slope=(offset(x+1,time)-offset(x-1,time))/2;
+    output.save();
+    output.translate(x+pad,y+offset(x,time));
+    output.rotate(angle*radians+Math.atan(slope));
+    // A dim facet holds the place of a spent segment. A partial segment drains
+    // left to right, so 80% reproduces the four lit facets in the Figma frame.
+    if(fill>0&&fill<1){
+     // Keep a soft edge in the glow, even between whole segments.
+     const edge=80+29-58*fill;
+     const mask=partial.createLinearGradient(edge-6,0,edge+6,0);
+     mask.addColorStop(0,'rgba(0,0,0,.18)');mask.addColorStop(1,'#000');
+     partial.globalCompositeOperation='copy';
+     partial.drawImage(gem,0,0,160,144);
+     partial.globalCompositeOperation='destination-in';
+     partial.fillStyle=mask;partial.fillRect(0,0,160,144);
+     output.drawImage(partial.canvas,-80,-72,160,144);
+    }else{
+     output.globalAlpha=fill?1:.18;
+     output.drawImage(gem,-80,-72,160,144);
+    }
+    output.restore();
+   }
+   if(!stream.dataset.ready)stream.dataset.ready='true';
+  };
  }
+ const paintStream=createStream();
  function stop(){clearInterval(timer);playing=false;run.textContent='▶ Play'}
  function manual(i,n){stop();preset=-1;target[i]=n;sync()}
  function scene(n){
@@ -499,15 +480,12 @@ function mountDreamHUD(root, panel, focused){
  }
  function select(n){
   chosen=(n+names.length)%names.length;
-  if(chosen&&draw===undefined){
+  if(chosen===2&&draw===undefined){
    try{draw=createVessel(canvas)}catch(err){draw=null;console.warn(err)}
   }
   const noPool=chosen===2&&!draw;
   get('.renderNotice').hidden=!noPool;
   if(noPool)chosen=1;
-  settle();
-  displayLevel=originEdge=originLevel=undefined;
-  canvas.style.clipPath='none';
   root.dataset.design=styles[chosen];
   root.dataset.shape=shape;
   shapes.forEach(b=>b.hidden=chosen!==0);
@@ -515,19 +493,19 @@ function mountDreamHUD(root, panel, focused){
   // No delayed break when returning to Classic from a different preview.
   if(chosen)resetCrystals();
   lifeRows.hidden=chosen!==0;
-  canvas.hidden=!chosen||!draw;
+  canvas.hidden=chosen!==2;
+  stream.hidden=chosen!==1;
   place(positions[chosen]);
-  stage.querySelectorAll('.mount').forEach((el,i)=>el.style.display=chosen===i+1?'':'none');
+  find('.mount').style.display=chosen===2?'':'none';
 
   pressed(buttons,chosen);
  }
  buttons.forEach((b,i)=>b.onclick=()=>select(i));
 
- // Moonlight starts at the outer arc, including the crescent in the pulse span.
  const monitor=find('.pulseTrace'),trace=find('.cardiogram'),light=find('.pulseLight');
  const leads=[
   {x:66,y:112,width:300,height:24},
-  {x:moon.left,y:moon.y+moon.height+39,width:moonSpan,height:28},
+  {x:55,y:122,width:453,height:25},
   {x:94,y:130,width:136,height:26}
  ];
  let beat=0, lastStress=-1, lastDesign=-1, lastReduced=false;
@@ -583,18 +561,25 @@ function mountDreamHUD(root, panel, focused){
   light.setAttribute('d',path);
   light.style.opacity=.66*intensity*intensity;
  }
+ let stressBand;
  function tick(now){
   requestAnimationFrame(tick);
   const dt=Math.min(.09,(now-previous)/1000);previous=now;
   if(document.hidden||root.hidden||!root.offsetWidth)return;
-  const quiet=reduced.matches||root.parentElement?.classList.contains('reduceFlashes');
+  const quiet=reduced.matches||!!root.closest('.reduceFlashes,.reduceMotion');
   if(!quiet)clock+=dt;
   for(let i=0;i<3;i++){
    const delta=target[i]-value[i];
    const rate=i===2?(delta<0?22:47):playing?33:92;
    value[i]+=reduced.matches?delta:bounds(delta,-rate*dt,rate*dt);
   }
-  const [c,s,h]=value.map(v=>v/100);
+  const [c,stress,h]=value.map(v=>v/100);
+  const s=root.classList.contains('day')?0:stress;
+  const band=Math.min(3,Math.floor(s*4));
+  if(!quiet&&chosen===1&&stressBand!==undefined&&band>stressBand){
+   stream.animate?.([{opacity:1},{opacity:1-band*.16},{opacity:1}],{duration:285,iterations:band===3?2:1});
+  }
+  stressBand=band;
   find('.pathGlow').classList.toggle('open',target[2]===100&&h>.985&&!root.classList.contains('day'));
   if(positions[chosen]!=='bar'){
    grow(h);
@@ -603,9 +588,8 @@ function mountDreamHUD(root, panel, focused){
   }
   drawPulse(s,dt,quiet);
   if(chosen===0){paintClassic();return}
-  const level=chosen===1?Math.min(c,target[0]/100):c;
-  if(chosen===1)paintMoon(level,dt,quiet);
-  if(draw)draw(chosen,boxes[chosen],clock,level,s);
+  if(chosen===1)paintStream(c,quiet?0:clock);
+  else if(draw)draw(2,poolBounds,clock,c,s);
  }
  const change=d=>select(chosen+d);
  const handle=key=>{
@@ -632,8 +616,6 @@ function mountDreamHUD(root, panel, focused){
    target.splice(0,3,c,s,h);
    if(instant){
     value.splice(0,3,...target);
-    settle();
-    displayLevel=originEdge=originLevel=undefined;
    }
   }
   return {levels,restore(){

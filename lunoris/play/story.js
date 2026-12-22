@@ -1,6 +1,6 @@
 window.createStory=function(root,tools,api){
  const list={warning:['First Launch','F035'],title:['Press Any Button','E002'],brightness:['Brightness','F009'],
-  loading:['Loading','F015'],chapter:['Chapter & Cinematics','A185'],home:['DayHome','A044']};
+  loading:['Loading','F015'],chapter:['Chapter & Cinematics','A185'],home:['DayHome','A044'],ending:['Final Title','E002']};
  const names=Object.keys(list),folder='play/story/';
  const $=q=>root.querySelector(q),stage=root.closest('#stage'),clamp=(x,l=0,h=1)=>Math.max(l,Math.min(h,x));
  const prompt=api.prompt,prefs=()=>api.settings(),get=name=>prefs().getValue(name);
@@ -46,6 +46,7 @@ window.createStory=function(root,tools,api){
  const moon='<svg class="st-moon" aria-hidden="true" viewBox="0 0 160 110" fill="none"><path d="M56 19A42 42 0 1 0 117 68A37 37 0 0 1 56 19Z" fill="currentColor"/><path d="M18 53C62 81 147 40 136 34C128 30 117 35 108 38M31 38A50 50 0 0 0 113 95" stroke="currentColor" stroke-width="1"/><path d="M88 7Q90 30 107 32Q90 34 88 57Q86 34 69 32Q86 30 88 7M119 12L121 18 126 20 121 22 119 28 117 22 112 20 117 18Z" fill="currentColor"/></svg>';
  root.innerHTML=`
  <div class="st-stars" aria-hidden="true"></div>
+ <div class="st-panel st-ending" hidden><img src="logo.png" alt="Lunoris"><h2>Piece of Mind</h2></div>
  <div class="st-panel st-warning" hidden>
   ${moon}
   <h1>Photosensitivity &amp; Motion Sickness Warning</h1>
@@ -78,10 +79,10 @@ window.createStory=function(root,tools,api){
  </div>
  <div class="st-panel st-home" hidden>
   <canvas aria-label="Lunora’s house"></canvas><div class="st-shadows"></div>
+  <div class="st-dream" hidden><div class="st-memory" aria-hidden="true"></div></div>
   <div class="task st-goal" role="status"><button class="tracked-quest" disabled>It’s late. Go to bed.</button></div>
   <button class="ev-context st-lesson" data-op="lesson"></button>
   <button class="ev-marker near st-sleep" data-op="sleep"></button>
-  <div class="st-dream"></div>
  </div>
  <div class="st-black"></div>
  <div class="st-chaptername"><span>Chapter 1</span>${line}<h1>Dream Realm</h1></div>
@@ -136,6 +137,8 @@ window.createStory=function(root,tools,api){
   const action=(op,label,k='Enter',p=0)=>pick(op,label,prompt(k,p));
   if(name==='warning'){
    choice();if(s.ready)html=action('accept','Select');
+  }else if(name==='ending'){
+   html=action('replay','Replay');
   }else if(name==='title'){
    $('.st-any').innerHTML=api.padMode()?'Press any button':'Press any key';
   }else if(name==='brightness'){
@@ -145,6 +148,7 @@ window.createStory=function(root,tools,api){
    skip.innerHTML='<span>'+prompt('R',2)+'</span>Skip';
    resume.innerHTML=prompt('Enter',0)+(s.played?'Resume':'Play prologue');
   }else if(name==='home'){
+   task.firstElementChild.textContent=s.phase==='dream'?'Explore Lunora’s room.':'It’s late. Go to bed.';
    if(s.phase==='look'){
     const mouse='<svg class="st-mouse" aria-hidden="true" viewBox="0 0 86 48" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="3"><rect x="28" y="3" width="30" height="42" rx="14"/><path d="M43 3V19M29 19H57M19 24H4L11 17M4 24L11 31M67 24H82L75 17M82 24L75 31"/></svg>';
     lesson.innerHTML=(api.padMode()?prompt('', 'RS'):mouse)+'<span>Look around</span>';
@@ -152,7 +156,10 @@ window.createStory=function(root,tools,api){
     lesson.innerHTML=prompt(['Move forward','Move left','Move back','Move right'].map(a=>bind(a,false)),'LS')+'<span>Move</span>';
    }else if(s.phase==='bed'){
     sleep.innerHTML='<span>'+prompt(bind('Interact',false),bind('Interact',true))+'Sleep</span>';
-   }else if(s.phase==='dream')html=action('finish','Continue');
+   }else if(s.phase==='dream'){
+    lesson.innerHTML=prompt(bind('Retro Pulse',false),bind('Retro Pulse',true))+'<span>Retro Pulse</span>';
+    html=action('finish','Continue');
+   }
   }
   keys.innerHTML=html;toolbar();
  }
@@ -268,6 +275,8 @@ window.createStory=function(root,tools,api){
    setLoading(flow?'slides':previewLoad);prepareHouse();
    film.preload='auto';if(!film.src)film.src=folder+'prologue.mp4';
    phase('loading');
+  }else if(id==='ending'){
+   phase('ending');ready();
   }else if(id==='chapter'){
    prepareHouse();if(!film.src)film.src=folder+'prologue.mp4';
    film.muted=false;film.currentTime=0;film.poster=folder+'road.webp';
@@ -306,7 +315,10 @@ window.createStory=function(root,tools,api){
   if(!house)return;
   if(s.phase==='sleep'||s.phase==='dream'){
    const awake=s.phase==='dream';
-   lesson.hidden=task.hidden=sleep.hidden=true;
+   sleep.hidden=true;
+   show(task,awake?(elapsed-.68)/.34:0);
+   show(lesson,awake&&!s.scanned?(elapsed-1.22)/.32:0);
+   dream.classList.toggle('scanned',!!s.scanned);
    if(!awake&&elapsed>=1.06){phase('dream');playSound('dream',.64);return}
    show(black,awake?1-elapsed/1.26:elapsed/1.02);
    dream.hidden=!awake;return;
@@ -419,13 +431,14 @@ window.createStory=function(root,tools,api){
    mute();controls();return;
   }
   if(name==='title'){
-   if(s.ready){flow=true;api.go('menu')}return;
+   if(s.ready){flow=true;api.toMenu()}return;
   }
   if(op==='back'){
    if(name==='warning'||name==='brightness'&&flow)return;
    flow=false;api.go('menu');return;
   }
   const ok=op==='accept',dir=op==='left'||op==='up'?-1:op==='right'||op==='down'?1:0;
+  if(name==='ending'&&(ok||op==='replay'))return direct('ending');
   if(name==='warning'&&s.ready){
    if(dir){s.choice=1-s.choice;choice();return}
    if(ok)op=s.choice?'adjust':'continue';
@@ -459,6 +472,7 @@ window.createStory=function(root,tools,api){
    if((op==='lesson'||ok)&&s.phase==='look')look(.31,0);
    else if(op==='lesson'&&s.phase==='move'){s.auto=true;toolbar()}
    else if((op==='sleep'||ok||op==='interact')&&s.phase==='bed'){s.auto=false;phase('sleep');api.before('D003')}
+   else if(s.phase==='dream'&&op==='lesson')s.scanned=true;
    else if(s.phase==='dream'&&(ok||op==='finish'))api.go('hud');
   }
  }
@@ -472,13 +486,14 @@ window.createStory=function(root,tools,api){
  }
  function key(e){
   const k=e.key.toLowerCase(),code=window.LunorisKeys.fromCode(e.code);
-  if(!e.repeat&&/^[1-6]$/.test(k)){direct(names[+k-1]);return true}
+  if(!e.repeat&&/^[1-7]$/.test(k)){direct(names[+k-1]);return true}
   if(name==='title'&&!['pageup','pagedown','tab','f11','f12'].includes(k)){
    if(!e.repeat)command('enter');return true;
   }
   if((name==='chapter'||name==='loading'&&s.load==='glass')&&code==='M'){if(!e.repeat)command('unmute');return true}
   if(name==='chapter'&&code==='R'){if(!e.repeat)skipDown();return true}
   if(name==='home'){
+   if(s.phase==='dream'&&code===bind('Retro Pulse',false)){if(!e.repeat)command('lesson');return true}
    const move=motion(code);
    if(move){down.add(move);return true}
    if(code===bind('Interact',false)){if(!e.repeat)command('interact');return true}
@@ -494,7 +509,8 @@ window.createStory=function(root,tools,api){
   if(name==='title'){command('enter');return true}
   if(i===3&&(name==='chapter'&&film.muted||name==='loading'&&s.load==='glass'&&travel.muted)){command('unmute');return true}
   if(name==='chapter'&&i===2){skipDown();return true}
-  const op=name==='home'&&i===bind('Interact',true)?'interact':({0:'accept',1:'back',2:'extra',12:'up',13:'down',14:'left',15:'right'})[i];
+  if(name==='home'&&s.phase==='dream'&&i===bind('Retro Pulse',true)){command('lesson');return true}
+  const op=name==='home'&&s.phase!=='dream'&&i===bind('Interact',true)?'interact':({0:'accept',1:'back',2:'extra',12:'up',13:'down',14:'left',15:'right'})[i];
   if(op){command(op);return true}
   return i!==8;
  }
@@ -574,6 +590,6 @@ window.createStory=function(root,tools,api){
   active=false;cancelAnimationFrame(frame);tools.hidden=true;clearInput();silence();
   for(const video of [title,nebula,travel,film])releaseVideo(video);
  }
- return {enter,leave,key,pad,analog,device:controls,select:id=>{name=id},
+ return {enter,leave,key,pad,analog,cues,device:controls,select:id=>{name=id},
   newGame(){name=calibrated?'loading':'brightness';runNext=true}};
 };

@@ -3,6 +3,8 @@ window.createSettings = function (root, api) {
   const tabs = ['Graphics','Accessibility','Audio','Controls','Camera','Language']
   const frames = ['F032','F001','F002','F006','F003','F007']
   const values = {}
+  window.lunorisSettings = {values}
+  const displayValue = (r,v) => r.format ? r.format(v) : r.decimal ? (v/100).toFixed(2) : v+'%'
   const row = (id,label,initial,help,extra = {}) => {
     values[id] = initial
     return {id,label,initial,help,...extra}
@@ -40,7 +42,7 @@ window.createSettings = function (root, api) {
     row('Calibrate','Brightness calibration','Start','Adjust brightness until the left logo is barely visible.')
   ]
   const accessibility = [
-    scalar('ScreenFXIntensity','Screen effects',100,'Adjust flashes, darkening and camera shake.'),
+    scalar('ScreenFXIntensity','Screen effects',100,'Adjust flashes, darkening and camera shake.',0,100,5,true),
     scalar('FearPulseIntensity','Fear pulse',100,'Adjust the pulse at the edges of the screen when fear rises.'),
     row('AntiMotionSickness','Reduce motion',false,'Reduce camera movement and motion effects.'),
     row('CompanionLabels','Companion labels',false,'Show the names of nearby companions.'),
@@ -48,7 +50,13 @@ window.createSettings = function (root, api) {
     choice('SubtitleSize','Subtitle size',['Small','Medium','Large'],1,'Change the size of dialogue subtitles.'),
     row('SubtitleBackground','Subtitle background',true,'Add a dark wash behind dialogue.'),
     choice('HoldMode','Hold mode',['Hold','Toggle'],0,'Hold the button or press once to start and again to stop.'),
-    row('ReduceFlashes','Reduce flashes',false,'Soften sudden changes in light.')
+    row('ReduceFlashes','Reduce flashes',false,'Soften sudden changes in light.'),
+    row('LightFeedingToggle','Toggle light feeding',true,'Press once to begin feeding and again to stop.'),
+    row('AttunementVisual','Visual attunement',true,'Follow the rhythm of the light during Harmonic Attunement.'),
+    scalar('CameraShake','Camera shake',100,'Adjust the strength of camera shake.'),
+    scalar('FovLimit','Field of view shift',100,'Limit how far the field of view can change during an effect.'),
+    choice('NightmareFilter','Nightmare effects',['Full','Reduced','Minimal'],0,'Soften pulses and distortion in the Nightmare.'),
+    choice('SprintMode','Sprint input',['Hold','Toggle'],1,'Hold the sprint button or tap once to start running.')
   ]
   const audio = [
     scalar('MasterVolume','Master volume',100,'Adjust all sound together.'),
@@ -56,6 +64,11 @@ window.createSettings = function (root, api) {
     scalar('MusicVolume','Music volume',100,'The score during exploration and combat.'),
     scalar('UIVolume','Interface volume',100,'Sounds when moving through menus.'),
     scalar('VoiceVolume','Voice volume',100,'Dialogue and character voices.'),
+    {...scalar('VoiceBoost','Speech boost',0,'Make dialogue easier to hear above the music.',0,6,1),format:v=>'+'+v+' dB'},
+    {...row('FlinchDetection','Flinch detection',false,'Test a sudden sound without using your microphone.'),section:'Voice input'},
+    {...scalar('MicSensitivity','Mic sensitivity',5,'Adjust the test signal until it crosses the gold line. Your microphone stays off.',1,10,1),format:v=>v+' / 10'},
+    choice('AcousticWindow','Timing tolerance',['Standard','Extended','Relaxed'],0,'Allow more time to match a sound.'),
+    choice('VoiceAlternative','Voice alternative',['Button','Hold','Off'],0,'Choose an alternative to vocal input.'),
     row('Muted','Mute',false,'Silence all game audio.'),
     row('MuteInBackground','Mute in background',false,'Silence the game when another window has focus.'),
     row('Vibration','Vibration',true,'Feel impacts through the controller.')
@@ -148,7 +161,7 @@ window.createSettings = function (root, api) {
   function control(r){
     const v=values[r.id]
     if(r.bind) return icon(v)
-    if(r.step) return `<input type="range" min="${r.min}" max="${r.max}" step="${r.step}" value="${v}" aria-label="${r.label}" style="--pct:${100*(v-r.min)/(r.max-r.min)}%"><span>${r.decimal?(v/100).toFixed(2):v+'%'}</span>`
+    if(r.step) return `<input type="range" min="${r.min}" max="${r.max}" step="${r.step}" value="${v}" aria-label="${r.label}" style="--pct:${100*(v-r.min)/(r.max-r.min)}%"><span>${displayValue(r,v)}</span>`
     if(typeof v==='boolean') return `<span>${v?'On':'Off'}</span><i class="ls-switch" data-on="${v}"></i>`
     if(r.items) return `<i data-step="-1"></i><span>${v}</span><i data-step="1"></i>`
     return v
@@ -214,28 +227,68 @@ window.createSettings = function (root, api) {
     return '<div class="ls-keys" aria-hidden="true">'+rows.map(row=>'<div>'+row.map(k=>
       `<span class="${active===k?'ls-lit':''}">${icon(k)}</span>`).join('')+'</div>').join('')+'</div>'
   }
+  // The meter is a deterministic UI sample. It never requests a recording device.
+  const voiceSample=id=>id==='MicSensitivity'||id==='FlinchDetection'
+  function testSignal(id){
+    const peak=values.MicSensitivity*10, threshold=45
+    const status=id==='FlinchDetection'&&!values.FlinchDetection?'Detection off':
+      peak<threshold?'Below threshold':id==='FlinchDetection'?'Flinch detected':'Above threshold'
+    return `<div class="ls-signal" style="--peak:${peak}%;--threshold:${threshold}%"><span>Test signal</span>
+      <div class="ls-level" role="meter" aria-label="Test signal" aria-valuenow="${peak}" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <b role="status">${status}</b></div>`
+  }
+  function motionAllowed(){
+    return !values.AntiMotionSickness&&!values.ReduceFlashes&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
+  function testLabel(id){
+    if(voiceSample(id))return 'Test signal'
+    if(values[id]===0||values[id]==='Minimal')return ''
+    if(['CameraShake','FovLimit','ScreenFXIntensity','NightmareFilter'].includes(id)&&motionAllowed())return 'Preview'
+    return ''
+  }
+  function replay(){
+    const scene=$('.ls-preview .ls-scene')
+    if(!scene||!testLabel(current().id))return
+    const level=scene.querySelector('.ls-level')
+    if(level)scene.querySelector('.ls-signal span').textContent='Peak '+level.getAttribute('aria-valuenow')+'%'
+    scene.classList.remove('ls-playing')
+    void scene.offsetWidth
+    scene.classList.add('ls-playing')
+  }
   function scene(r){
     const v=values, id=r.id, level=Number((details.includes(r)?quality.indexOf(v[id]):quality.indexOf(v.OverallQuality)))
     const blur=page===0?((100-v.ResolutionScale)/120 + (level<0?0:(3-level)*.083) + (id==='MotionBlur'&&v.MotionBlur ? .15 : 0)):0
     const x=page===4?(50-v.CameraSide)*.22:0, y=page===4?(v.CameraHeight-50)*.18:0
-    const style=`transform:translate(${x}%,${y}%) scale(${page===4?1.32:1});filter:brightness(${.4+v.Brightness*.012}) blur(${blur}cqw)`
+    const scale=page===4?1.32:id==='FovLimit'?1+v.FovLimit*.0024:1
+    const style=`transform:translate(${x}%,${y}%) scale(${scale});filter:brightness(${.4+v.Brightness*.012}) blur(${blur}cqw)`
     let overlay=''
+    let amount=0
     if(page===1){
       if(id.startsWith('Subtitle')) overlay=`<span class="ls-sub" style="font-size:${{Small:1.15,Medium:1.45,Large:1.8}[v.SubtitleSize]}cqw;background:${v.SubtitleBackground?'#060919cf':'transparent'}">Follow the moonlight.</span>`
       else if(id==='HUDScale') overlay=`<span class="ls-mini" style="font-size:${v.HUDScale/50}cqw">${'<i></i>'.repeat(6)}</span>`
       else if(id==='CompanionLabels'&&v.CompanionLabels) overlay='<span class="ls-companion">Companion</span>'
       else if(id==='HoldMode') overlay=`<span class="ls-sub">${icon(bindingRaw(isPad,'Interact'))} ${v.HoldMode==='Hold'?'Hold to interact':'Interact'}</span>`
-      else if(id==='FearPulseIntensity'||id==='ScreenFXIntensity') overlay=`<span class="ls-fear" style="opacity:${v[id]/100}"></span>`
+      else if(id==='FearPulseIntensity') overlay=`<span class="ls-fear" style="opacity:${v[id]/100}"></span>`
+      else if(id==='AttunementVisual'&&v[id])overlay=`<span class="ls-attune ${motionAllowed()?'ls-beat':''}"><img src="ColleactableOrb.webp" alt=""></span>`
+      else if(id==='NightmareFilter'){
+        amount={Full:1,Reduced:.45,Minimal:0}[v[id]]
+        overlay='<span class="ls-night"></span>'
+      }else if(id==='CameraShake'||id==='ScreenFXIntensity'||id==='FovLimit'){
+        amount=v[id]/100
+        if(id==='ScreenFXIntensity')overlay='<span class="ls-effects"></span>'
+        if(id==='CameraShake')overlay='<span class="ls-shake"></span>'
+      }
       else if(id==='ReduceFlashes'&&v.ReduceFlashes) overlay='<span class="ls-dim"></span>'
     }
     if(page===0&&id==='VolumetricFog'&&v.VolumetricFog) overlay='<span class="ls-fog"></span>'
-    if(page===2){
-      const volume=v.Muted?0:v.MasterVolume/100*(r.step&&id!=='MasterVolume'?v[id]/100:1)
+    if(voiceSample(id))overlay=testSignal(id)
+    else if(page===2){
+      const volume=id==='VoiceBoost'?.45+v.VoiceBoost/12:v.Muted?0:v.MasterVolume/100*(r.step&&id!=='MasterVolume'?v[id]/100:1)
       overlay='<div class="ls-wave">'+Array.from({length:59},(_,i)=>
         `<i style="height:${2+volume*(10+70*Math.sin(i*.27)**2*Math.cos(i*.72)**2)}%"></i>`).join('')+'</div>'
     }
     if(page===5) overlay='<span class="ls-sub">Follow the moonlight.</span>'
-    return `<div class="ls-scene ${page===0&&v.WindowMode==='Windowed'?'ls-window':''}"><div style="${style}"></div>${overlay}</div>`
+    return `<div class="ls-scene ${page===0&&v.WindowMode==='Windowed'?'ls-window':''}" data-effect="${id}" style="--amount:${amount}"><div style="${style}"></div>${overlay}</div>`
   }
   function folder(){
     return values.PhotoSaveLocation==='Custom'?custom:values.PhotoSaveLocation+' / Lunoris'
@@ -245,7 +298,9 @@ window.createSettings = function (root, api) {
     const content=page===3?(deviceIndex?controller(active):keyboard(active)):scene(r)
     const help=r.bind?r.group+'  ·  '+icon(active):r.id.startsWith('Photo')?folder():
       r.id==='WindowMode'?({Fullscreen:'Fill the display at the selected resolution.',Borderless:r.help,Windowed:'Play in a resizable window.'})[values.WindowMode]:r.help
-    $('.ls-preview').innerHTML=`${content}<div class="ls-title">${r.label}</div><div>${help}</div>`
+    const test=testLabel(r.id)
+    $('.ls-preview').innerHTML=`${content}<div class="ls-title">${r.label}</div><div>${help}</div>`+
+      (test?button('test',hint('T',2)+' '+test):'')
   }
   function close(){
     clearInterval(timer)
@@ -383,6 +438,7 @@ window.createSettings = function (root, api) {
     switch(action){
       case 'prev': case 'next': open(page+(action==='next'?1:-1));break
       case 'device': if(page===3)open(3,1-deviceIndex);break
+      case 'test': replay();break
       case 'up': case 'down': focus(wrap(index+(action==='up'?-1:1),list().length));break
       case 'accept':case 'left': case 'right':adjust(action==='left'?-1:1);break
       case 'reset': if(page!==5)reset();break
@@ -397,9 +453,9 @@ window.createSettings = function (root, api) {
         capture(keys.fromCode(e.code))
       return true
     }
-    const action=({KeyQ:'prev',KeyE:'next',Tab:'device',KeyR:'reset',Escape:'back',ArrowUp:'up',ArrowDown:'down',
+    const action=({KeyQ:'prev',KeyE:'next',Tab:'device',KeyT:'test',KeyR:'reset',Escape:'back',ArrowUp:'up',ArrowDown:'down',
       ArrowLeft:'left',ArrowRight:'right',Enter:'accept',Space:'accept'})[e.code]
-    if(!action||action==='device'&&page!==3)return false
+    if(!action||action==='device'&&page!==3||action==='test'&&!testLabel(current().id))return false
     if(!e.repeat||action==='up'||action==='down'||(!modal&&current().step&&['left','right'].includes(action))) act(action)
     return true
   }
@@ -409,7 +465,7 @@ window.createSettings = function (root, api) {
       else if(deviceIndex&&i>=0&&i!==9&&i<16)capture(i)
       return i!==9
     }
-    const action=['accept','back','device','reset','prev','next',,,,,,,'up','down','left','right'][i]
+    const action=['accept','back',testLabel(current().id)?'test':'device','reset','prev','next',,,,,,,'up','down','left','right'][i]
     if(!action)return false
     act(action)
     return true
@@ -457,7 +513,7 @@ window.createSettings = function (root, api) {
     const r=current()
     put(r,v)
     slider.style.setProperty('--pct',100*(v-r.min)/(r.max-r.min)+'%')
-    slider.nextElementSibling.textContent=r.decimal?(v/100).toFixed(2):v+'%'
+    slider.nextElementSibling.textContent=displayValue(r,v)
     preview()
   })
   return {
@@ -466,7 +522,7 @@ window.createSettings = function (root, api) {
     logoLevels,getValue:name=>values[name],
     setBrightness(value){put(graphics.find(r=>r.id==='Brightness'),clamp(value,0,100))},
     refreshStyle(){if(values.GlyphStyle==='Auto')setStyle('Auto')},
-    device(p){isPad=p;prompts();if(page===1)preview()},
+    device(p){isPad=p;prompts();if(page===1||page===2)preview()},
     enter(from){isPad=api.padMode();open(from==='story'?1:0)},
     leave(){clearInterval(timer);modal?.undo?.();modal=null;$('.ls-overlay').hidden=true}
   }

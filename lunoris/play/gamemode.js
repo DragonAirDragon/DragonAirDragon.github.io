@@ -26,28 +26,26 @@ window.createGameMode = function (root, api) {
     <div class="keyline">
       <button type="button" class="gm-accept"><i></i> Begin</button>
       <button type="button" class="gm-back"><i></i> Back</button>
-      <button type="button" class="gm-preview"><i></i> <span></span></button>
     </div>`;
 
   const find = selector => root.querySelector(selector);
   const choices = [...root.querySelectorAll('.gm-choice')];
-  const accept = find('.gm-accept'), preview = find('.gm-preview');
-  let selected = 0, locked = true, scene;
+  const accept = find('.gm-accept');
+  let selected = 0, scene;
 
   function device() {
-    const keys = [api.prompt('Enter',0),api.prompt('Esc',1),api.prompt('Y',3)];
+    const keys = [api.prompt('Enter',0),api.prompt('Esc',1)];
     root.querySelectorAll('.keyline i').forEach((el, i) => el.innerHTML = keys[i]);
   }
 
   function render() {
-    const blocked = selected === 1 && locked;
-    root.classList.toggle('gm-locked', locked);
+    const blocked = selected === 1;
+    root.classList.add('gm-locked');
     choices.forEach((b, i) => {
       b.setAttribute('aria-pressed', selected === i);
-      b.setAttribute('aria-disabled', i === 1 && locked);
+      b.setAttribute('aria-disabled', i === 1);
     });
     accept.disabled = blocked;
-    find('.gm-preview > span').textContent = locked ? 'Preview Immersive' : 'End Preview';
     const description = find('.gm-panel p');
     const text = blocked ? 'Immersive mode is coming soon.' : modes[selected].text;
     if (text !== description.textContent) {
@@ -66,16 +64,9 @@ window.createGameMode = function (root, api) {
   }
 
   function begin() {
-    if (!accept.disabled) api.start(modes[selected].id);
+    if (selected === 0) api.start(modes[0].id);
     else if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      preview.animate([{color:'#ffe4a7', transform:'scale(1.05)'}, {transform:'scale(1)'}], {duration:420});
-  }
-
-  function toggle() {
-    locked = !locked;
-    selected = locked ? 0 : 1;
-    render();
-    if (root.contains(document.activeElement)) choices[selected].focus({preventScroll:true});
+      find('.gm-lock').animate([{color:'#ffe4a7', transform:'scale(1.05)'}, {transform:'scale(1)'}], {duration:420});
   }
 
   choices.forEach((button, i) => {
@@ -86,7 +77,6 @@ window.createGameMode = function (root, api) {
     button.onclick = () => { select(i); begin(); };
   });
   accept.onclick = begin;
-  preview.onclick = toggle;
   find('.gm-back').onclick = () => api.back();
 
   function move(i) {
@@ -97,7 +87,6 @@ window.createGameMode = function (root, api) {
     switch (index) {
       case 0: begin(); break;
       case 1: api.back(); break;
-      case 3: toggle(); break;
       case 12: case 14: move(0); break;
       case 13: case 15: move(1); break;
       default: return false;
@@ -109,7 +98,6 @@ window.createGameMode = function (root, api) {
       case 'arrowup': case 'arrowleft': case 'w': case 'a': move(0); break;
       case 'arrowdown': case 'arrowright': case 's': case 'd': move(1); break;
       case 'escape': if (!event.repeat) api.back(); break;
-      case 'y': if (!event.repeat) toggle(); break;
       case 'enter': case ' ':
         if (!event.repeat) {
           if (root.contains(event.target) && event.target.closest('.keyline button'))
@@ -125,6 +113,7 @@ window.createGameMode = function (root, api) {
     api.before('E003');
     device(api.padMode());
     if (!scene) scene = window.createModeSky(find('canvas'), api.assets());
+    selected = 0;
     render();
     scene.enter();
   }

@@ -44,8 +44,8 @@ window.companionWheel=function(root,ui,tools,kit){
  const human=()=>label(ids[target]);
  const key=()=>binding('Pets menu');
  function layout(){
-  const n=count(),span=360/Math.max(2,n);
-  const angles=n===1?[270]:n===2?[270,90]:[300,60,180];
+  // Keep the stick directions stable as pearls unlock.
+  const angles=[300,60,180],span=360/ids.length;
   return `<svg class="cw-ring" viewBox="0 0 500 500" aria-label="Companions">
    <defs>
     <radialGradient id="cw-base">
@@ -59,7 +59,6 @@ window.companionWheel=function(root,ui,tools,kit){
     </radialGradient>
    </defs>
    <circle cx="250" cy="250" r="234" fill="url(#cw-base)"/>
-   ${n===1?'<path class="cw-segment" pointer-events="none" opacity=".58" d="M253 38A212 212 0 0 1 253 462L253 353A103 103 0 0 0 253 147Z"/>':''}
    ${angles.map((a,i)=>emblem(i,a,span)).join('')}
   </svg>`;
  }
@@ -107,8 +106,8 @@ window.companionWheel=function(root,ui,tools,kit){
  }
  function pick(x,y){
   let degree=(Math.atan2(x,-y)*180/Math.PI+360)%360;
-  const n=count(),idx=(1+Math.floor(degree*n/360))%n;
-  change(n===1&&x>=0?-1:idx);
+  const idx=(1+Math.floor(degree*ids.length/360))%ids.length;
+  change(allowed(idx)?idx:-1);
  }
  function open(value=null){
   held=value;downAt=performance.now();opened=true;stickDown=false;selected=-1;paint();

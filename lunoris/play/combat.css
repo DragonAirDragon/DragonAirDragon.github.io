@@ -29,7 +29,8 @@
 #combat .cb-input .lk{font-size:2.37cqw}
 #combat .cb-input:has(button:nth-child(6)){gap:1.28cqw}
 #combat.cb-danger .cb-input [data-op=dodge]{color:#ffdc81;filter:drop-shadow(0 0 .4cqw #ffa338)}
-.cb-rhythm{position:absolute;top:69%;left:50%;translate:-50% -50%;text-align:center;isolation:isolate}
+.cb-rhythm{position:absolute;top:81%;left:50%;translate:-50% -50%;text-align:center;isolation:isolate}
+#combat:has(.cb-rhythm:not([hidden])) .cb-tint{background:radial-gradient(ellipse at 50% 46%,#387cd51c,#0e2e675e 58%,#05143bbe)}
 .cb-rhythm:before{content:"";position:absolute;inset:-85% -62%;z-index:-1;background:radial-gradient(ellipse,#0e052adc 4%,transparent 70%)}
 .cb-rhythm div{display:flex;justify-content:center;gap:1.72cqw;min-width:12cqw}
 .cb-rhythm .lk{font-size:4.7cqw}
@@ -48,7 +49,9 @@
 .cb-ammo b{font-size:2.73cqw;font-weight:400;color:#fff4d8}
 .cb-ammo span{opacity:.55}
 #combat[data-reload=true] .cb-ammo b{color:#ffb085}
-.cb-power{width:7.7cqw;height:.39cqw;background:linear-gradient(90deg,#ffdf9a var(--power),#bbb6d458 var(--power));box-shadow:0 .09cqw .22cqw #130416}
+.cb-power{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.cb-sword{mask-image:linear-gradient(60deg,#000 var(--fragments),#ffffff57 var(--fragments)),repeating-linear-gradient(45deg,#000 0 .76cqw,transparent .77cqw .9cqw);mask-composite:intersect}
+#combat[data-power="100"] .cb-sword{mask-image:none;filter:drop-shadow(0 0 .39cqw #ffdb94)}
 .cb-boss{position:absolute;left:50%;top:3.45%;width:30%;translate:-50% 0;text-align:center;letter-spacing:.025em;font-size:1.88cqw;line-height:1.1;filter:drop-shadow(0 .15cqw .22cqw #0f041b)}
 .cb-meter{position:relative;height:.61cqw;background:#281a30;box-shadow:0 0 0 .065cqw #f6e5d78c,0 .15cqw .32cqw #130416;overflow:hidden}
 .cb-boss .cb-meter{margin-top:.55cqw}
@@ -57,8 +60,15 @@
 .cb-meter i{transition:width .42s .17s}
 .cb-mob{position:absolute;translate:-50% -100%;width:7.3cqw;scale:var(--hudScale,1);transform-origin:center bottom}
 .cb-mob .cb-meter{height:.49cqw;box-shadow:0 0 0 .09cqw #160d1e,0 .14cqw .3cqw #100717}
-.cb-lock{display:none;position:absolute;width:1.08cqw;left:50%;bottom:165%;translate:-50% 0;fill:#ffe096;filter:drop-shadow(0 .05cqw .15cqw #120926)}
-.cb-selected .cb-lock{display:block}
+.cb-marker{position:absolute;pointer-events:none;translate:-50% -100%;transform-origin:bottom center;scale:var(--hudScale,1)}
+.cb-lock{display:block;width:2.33cqw;stroke:#fff2cf;stroke-width:1.7;stroke-linejoin:round;fill:#ff9f3b;filter:drop-shadow(0 .13cqw .18cqw #130519) drop-shadow(0 0 .35cqw #fe750880)}
+.cb-tip{fill:#fff6c1;stroke:none}
+@keyframes cb-float{to{transform:translateY(-.32cqw)}}
+@media(prefers-reduced-motion:no-preference){#stage:not(.reduceFlashes) .cb-lock{animation:cb-float .85s ease-in-out infinite alternate}}
+.cb-stun{position:absolute;translate:-50% -100%;width:7.5cqw;scale:var(--hudScale,1);transform-origin:center bottom;text-align:center;pointer-events:none}
+.cb-stun .cb-meter{height:.45cqw;transform:skew(-22deg)}
+.cb-stun .cb-meter b{background:#ffde91}
+.cb-stun span{position:absolute;left:100%;margin-left:.5cqw;top:-.6cqw;font-size:1.45cqw;color:#ffefb9}
 .cb-selected .cb-meter{box-shadow:0 0 0 .09cqw #fff0c1,0 .12cqw .36cqw #120619}
 .cb-aim{position:absolute;width:4.85cqw;translate:-50% -50%;filter:drop-shadow(0 1px 1.5px #0c0819) drop-shadow(0 0 2px #190e25);pointer-events:none}
 .cb-aim svg{display:block;stroke-width:2.6;overflow:visible;stroke-linecap:round}
@@ -94,7 +104,7 @@
 .cb-grab button{aspect-ratio:1;position:relative;display:grid;place-items:center}
 .cb-ring{position:absolute;inset:0;fill:#1609286b;stroke:#fffde452;stroke-width:4;filter:drop-shadow(0 .12cqw .19cqw #140928)}
 .cb-ring .cb-fill{stroke:currentColor;fill:none;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--p,0));transform:rotate(-90deg);transform-origin:center;stroke-linecap:round}
-.cb-grab{position:absolute;top:68%;left:50%;translate:-50% -50%;text-align:center}
+.cb-grab{position:absolute;top:77%;left:50%;translate:-50% -50%;text-align:center}
 .cb-grab:before{content:'';position:absolute;inset:-22% -38%;background:radial-gradient(ellipse,#0c051cb0,transparent 71%);pointer-events:none}
 .cb-grab button{width:7.7cqw;margin:auto}
 .cb-grab .cb-ring{color:#ffdf9b;transition:filter .25s}

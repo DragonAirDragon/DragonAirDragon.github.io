@@ -17,7 +17,45 @@ window.createExploration=function(root,tools,api){
  let deposit=null,pulse=0,pulseTarget=0,prevWorld='',pointerMoved=false,painted='';
  // Positions in percent of the unobstructed 16:9 views captured in capture_world.py.
  const gardenPins=[[55.145,72.105],[30.424,9.856],[29.394,87.714]];
- const pins=[[72.301,78.607],[64.316,75.24],[42.86,11.401]];
+ const maps=[
+  ['Dream I','The World That Answers','map.webp','Pick up the pearl necklace','Pearl necklace','Mystery',[[72.301,78.607],[64.316,75.24],[42.86,11.401]]],
+  ['Nightmare','Nightmare Pockets','nightmare.png','Find the exit portal','Portal','Campfire',[[55,62],[67,37],[61,74]]],
+  ['Dream Hub','Ground floor','lower.webp','Go upstairs','Stairs','Living room',[[48,53],[51,42],[30,57]]],
+  ['Dream Hub','Upper floor','upper.webp','Return to the bedroom','Bedroom','Stairs',[[47,56],[68,39],[50,32]]]
+ ];
+ let region=0,pins=maps[0][6],focus=null,resuming=false,hudVisible=false,returnPhase='',returnChoice=0;
+ function dreamLocation(){
+  return mode==='map'?region!==1:mode==='deposit'?levelReward:mode!=='camp';
+ }
+ function refreshHealth(){
+  if(!hud.hidden)health.levels(...(rested?[100,0,0]:[43,dreamLocation()?0:72,56]),true);
+ }
+ function toggleMap(){
+  if(mode==='map')return command('map');
+  if(phase==='flight'||phase==='travel')return;
+  prevWorld=mode;returnPhase=phase;returnChoice=choice;
+  region=mode==='elar'?4:mode==='pulse'||mode==='portals'&&door===3?2:dreamLocation()?0:1;
+  show('map');
+ }
+ const gardensSeen=new Set();
+ function mapView(){
+  const [realm,name,image,goal,dest,second,points]=region===4?
+   ['ELAR','Garden of '+gardens[selected],'elar.webp','Reach the garden','Garden','Archway',[[44,56],[57,38],[42,37]]]:maps[region];
+  pins=points;
+  picture(image);root.dataset.map=region;
+  if(region===4){
+   const [x,y]=gardenPins[selected];
+   world.style.backgroundPosition=(x*5-50)/4+'% '+(y*5-50)/4+'%';
+  }
+  Object.assign(s,{panX:0,panY:0,zoom:region>=2&&region<=3?1:region===1?1.26:1.12,rise:0});
+  content.innerHTML='<div class="ex-heading"><em>'+realm+'</em><h2>'+name+'</h2></div><div class="ex-legend">'+icon('goal')+goal+'</div>'+
+   ['Lunora',dest,second].map((n,i)=>'<button data-pin="'+i+'" class="ex-pin ex-map-pin">'+icon(i===0?'arrow':i===2&&region===1?'fire':'goal')+'<span>'+n+'</span></button>').join('');
+ }
+ function select(id,variant=0){
+  if(!names.includes(id))return;
+  mode=s.mode=id;prevWorld='';region=clamp(variant,0,4);
+  if(active)show(id);
+ }
  const s={mode,panX:0,panY:0,zoom:1,pick:0,flight:0,rise:1,doorX:0,near:1};
  const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
  const ease=t=>t*t*(3-2*t);
@@ -40,8 +78,8 @@ window.createExploration=function(root,tools,api){
  function picture(file){world.style.backgroundImage=file?art(file):'none'}
  function toolBar(){
   for(const b of tools.querySelectorAll('[data-scene]'))b.setAttribute('aria-pressed',String(b.dataset.scene===mode));
-  const options={elar:['First visit','Two gardens','All gardens'],portals:['First visit','One complete','All complete'],deposit:['Campfire','Level clear']}[mode];
-  const current=mode==='elar'?sample:mode==='portals'?Math.min(2,chapter):+levelReward;
+  const options={map:['Dream I','Nightmare','Ground floor','Upper floor','ELAR'],elar:['First visit','Two gardens','All gardens'],portals:['First visit','One complete','All complete'],deposit:['Campfire','Level clear']}[mode];
+  const current=mode==='map'?region:mode==='elar'?sample:mode==='portals'?Math.min(2,chapter):+levelReward;
   tools.lastChild.innerHTML=(options?options.map((n,i)=>'<button data-sample="'+i+'" aria-pressed="'+(i===current)+'">'+n+'</button>').join(''):'')+'<button data-op="reset" title="Restart this preview">Restart</button>';
  }
  const bind=(action)=>api.binding(api.padMode(),action);
@@ -53,21 +91,21 @@ window.createExploration=function(root,tools,api){
   const extra=label=>btn('extra',label,'R',2);
   let html='';
   if(phase==='flight')html=accept('Skip')+back('Cancel');
-  else if(phase==='land')html=back('Return to ELAR');
+  else if(phase==='land')html=btn('map','Map','M',8)+back('Return to ELAR');
   else if(phase==='well')html=accept('Choose an island')+back('Exit');
   else if(phase==='visit')html=(door===0?btn('map','Map','M',8):'')+back('Return');
   else if(phase==='ground')html=btn('map','Map','M',8)+back('Exit');
   else if(phase==='closed')html=accept('Rest')+back('Exit');
   else if(phase==='travel')html=back('Cancel');
-  else if(mode==='elar')html=move(false,'Choose')+accept('Fly')+extra('Progress')+back('Return');
-  else if(mode==='map')html='<span>'+api.prompt(['W','A','S','D'],'LS')+' Pan</span>'+btn('out','Out','Q',6)+btn('in','In','E',7)+extra('Centre')+back('Close');
-  else if(mode==='portals')html=move(false,'Door')+accept(!s.near?'Approach':locked()?'Inspect':'Enter')+extra('Progress')+back(s.near?'Step back':'Exit');
+  else if(mode==='elar')html=move(false,'Choose')+accept(api.holdMode?.()==='Toggle'?'Focus':'Hold to focus')+extra('Progress')+back('Return');
+  else if(mode==='map')html='<span>'+api.prompt(['W','A','S','D'],'LS')+' Pan</span>'+btn('out','Out','Q',6)+btn('in','In','E',7)+btn('layer','Area','Enter',0)+extra('Centre')+back('Close');
+  else if(mode==='portals')html=move(false,'Door')+(locked()?'':accept(!s.near?'Approach':'Enter'))+extra('Progress')+back(s.near?'Step back':'Exit');
   else if(mode==='pulse')html=btn('scan','Retro Pulse',api.binding(false,'Retro Pulse'),api.binding(true,'Retro Pulse'))+(pulse?move(true,'Focus')+accept('Inspect'):'')+back();
-  else if(mode==='camp')html=move(true,'Choose')+accept('Select')+back('Close');
+  else if(mode==='camp')html=move(false,'Choose')+accept('Select')+back('Close');
   else html=accept('Replay')+extra(levelReward?'Campfire':'Level clear')+back();
   $('.ex-keys').innerHTML=html;
-  $('.ex-next')?.remove();
-  root.insertAdjacentHTML('beforeend','<button class="ex-next" data-op="next" title="Next preview">'+api.prompt('PageDown',3)+scenes[names[(names.indexOf(mode)+1)%6]][0]+'</button>');
+  tools.querySelector('.ex-next')?.remove();
+  tools.lastChild.insertAdjacentHTML('beforeend','<button class="ex-next" data-op="next" title="Next preview">'+api.prompt('PageDown',3)+scenes[names[(names.indexOf(mode)+1)%6]][0]+'</button>');
  }
  function before(){
   let key=scenes[mode][1];
@@ -82,29 +120,29 @@ window.createExploration=function(root,tools,api){
   }).catch(err=>console.warn('Exploration still preview',err));
  }
  function show(id,from=''){
-  mode=s.mode=id;phase=from;start=clock;timer=0;drag=null;pulse=0;deposit=null;painted='';
+  clearFocus();delete root.dataset.map;delete root.dataset.door;mode=s.mode=id;phase=from;start=clock;timer=0;drag=null;pulse=0;deposit=null;painted='';
   root.dataset.scene=mode;root.dataset.phase=phase;
   root.classList.toggle('ex-quiet',quiet());
   content.innerHTML='';notice.textContent='';reward.hidden=true;canvas.hidden=true;
-  world.style.transform='';picture(null);
+  world.style.transform='';world.style.backgroundPosition='';picture(null);
   hud.hidden=!['pulse','camp','deposit'].includes(mode);
-  if(!hud.hidden)health.levels(...(rested?[100,0,0]:[43,72,56]),true);
-  if(mode==='portals')prepareScene();
+  refreshHealth();
+  if(mode==='portals'||mode==='camp')prepareScene();
   if(mode==='elar'){
    if(phase==='well')picture('Cancel_land.png');
    else if(phase==='land'){
     picture(gardens[selected]+'_land.png');
     content.innerHTML='<div class="ex-arrival"><em>ELAR</em>Garden of '+gardens[selected]+'</div>';
+    if(!gardensSeen.has(selected)){
+     content.firstChild.insertAdjacentHTML('beforeend','<small>Welcome to your garden</small>');
+     gardensSeen.add(selected);
+    }
    }else{
     s.pick=selected;s.flight=0;picture('elar.webp');islands();
    }
   }else if(mode==='map'){
-   if(phase==='ground')picture('diag_dl1_fragment.png');
-   else{
-    picture('map.webp');Object.assign(s,{panX:0,panY:0,zoom:1.12,rise:0});
-    content.innerHTML='<div class="ex-heading"><em>Dream I</em><h2>The World That Answers</h2></div><div class="ex-legend">'+icon('goal')+' Pick up the pearl necklace</div>'+
-     ['Lunora','Pearl necklace','Mystery'].map((n,i)=>'<button data-pin="'+i+'" class="ex-pin ex-map-pin">'+icon(i?'goal':'arrow')+'<span>'+n+'</span></button>').join('');
-   }
+   if(phase==='ground')picture(['diag_dl1_fragment.png','diag_np_arrival.png','diag_pulse_hub_snowball.png','diag_pulse_hub_snowball.png',gardens[selected]+'_land.png'][region]);
+   else mapView();
   }else if(mode==='portals'){
    if(phase==='visit'){
     picture(['diag_dl1_fragment.png','diag_dl2_painting_portal.png','dl3_beacon_1_pulse.png','diag_pulse_hub_snowball.png'][door]);
@@ -115,11 +153,13 @@ window.createExploration=function(root,tools,api){
   }else if(mode==='pulse'){
    picture('diag_pulse_hub_snowball.png');scan();
   }else if(mode==='camp'){
-   world.style.backgroundImage='url("frames/W001.webp")';
+   picture('look_camp_start_b.png');
+   s.tip=0;s.panel=null;
    if(!phase){
     choice=0;
     hud.hidden=true;
-    content.innerHTML='<div class="pv-haze"></div><div class="pv-body"><div class="pv-mark"><h2>Campfire</h2><span>Nightmare Pockets</span></div><div class="pv-list">'+['Restore emotions','Lunora’s House','Leave'].map((t,i)=>'<button data-choice="'+i+'">'+t+'</button>').join('')+'</div></div>';
+    content.innerHTML='<div class="ex-camp"><div class="ex-camp-title">Campfire</div><div class="ex-camp-list">'+['Restore emotions','Lunora’s House','Leave'].map((t,i)=>'<button data-choice="'+i+'">'+t+'</button>').join('')+'</div></div>';
+    s.panel=$('.ex-camp');
     focusChoice(0);
     if(held){bank+=held;transfer(held,bank,false);held=0}
    }
@@ -130,20 +170,42 @@ window.createExploration=function(root,tools,api){
   before();toolBar();hints();refresh();
  }
  function islands(){
+  clearFocus();
   content.innerHTML='<div class="ex-title"><em>ELAR</em><h2>Choose an island</h2></div>'+gardens.map((n,i)=>
    '<button class="ex-island" data-garden="'+i+'" style="left:'+gardenPins[i][0]+'%;top:'+clamp(gardenPins[i][1],21,78)+'%" '+(i>sample?'disabled':'')+' aria-pressed="'+(i===selected)+'"><span>'+n+'</span>'+(i>sample?'<small>Locked</small>':'')+'</button>').join('');
+  gardenPins.forEach(([x,y],i)=>{
+   if(i>sample)content.insertAdjacentHTML('afterbegin','<i class="ex-fracture" style="left:'+x+'%;top:'+y+'%"></i>');
+  });
  }
+ function clearFocus(){
+  focus=null;
+  root.classList.remove('ex-focusing');
+  root.style.removeProperty('--progress');
+ }
+ function hold(source){
+  if(phase||mode!=='elar')return false;
+  if(api.holdMode?.()==='Toggle')command('ok');
+  else{
+   focus={source,at:clock};
+   root.classList.add('ex-focusing');
+  }
+  return true;
+ }
+ window.addEventListener('keyup',e=>{if(focus?.source===e.code)clearFocus()});
+ window.addEventListener('blur',clearFocus);
+ for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(focus?.source===e.pointerId)clearFocus()});
  function locked(){return door!==3&&door>chapter}
  function portal(){
   const [name,total,echoes,mysteries]=levels[door],home=door===3,done=door<chapter;
-  const got=done?total:locked()?0:[42,28,12][door],state=home?'Return home':locked()?'Locked':done?'Completed':'Open';
+  const got=done?total:locked()?0:[42,28,12][door],state=home?'Return home':locked()?'Locked':done?'Completed':s.near?'Active':'Available';
+  s.doorState=root.dataset.door=state;
   const need=locked()?'<p class="ex-need">Complete '+levels[door-1][0]+'</p>':'';
   const line=home?orb+bank+' secured':orb+got+' / '+total;
   const found=n=>done?n:locked()?0:Math.min(1,n);
   const info=!s.near||home?'<p class="ex-compact">'+line+'</p>':
    '<div class="pv-metrics">'+window.lunorisProgressRows([[got,total],[found(echoes.length),echoes.length],[found(mysteries),mysteries]])+'</div>';
   content.innerHTML='<div class="ex-door"><em>'+(locked()?icon('lock'):'')+state+'</em><h2>'+name+'</h2>'+info+need+'</div>'+
-   '<button data-op="ok" class="ex-knob" aria-label="'+(locked()?'Inspect':'Enter')+'">'+icon(locked()?'lock':'door')+'</button>'+
+   (locked()?'':'<button data-op="ok" class="ex-knob" aria-label="'+(s.near?'Enter':'Approach')+'">'+icon('door')+'</button>')+
    '<div class="ex-pages">'+levels.map(([n],i)=>'<button data-door="'+i+'" aria-label="'+n+'" aria-pressed="'+(i===door)+'">'+(i===3?icon('door'):['I','II','III'][i])+'</button>').join('')+'</div>';
   before();hints();
  }
@@ -166,7 +228,7 @@ window.createExploration=function(root,tools,api){
   reward.classList.toggle('ex-fade',t>duration+2.25);
   if(t>duration+2.7){reward.hidden=true;deposit=null}
  }
- const targets=[['Snow globe',40,62,'On the desk'],['Door',65,53,'Locked'],['Balcony',86,49,'Open']];
+ const targets=[['Snow globe',40,62,'Ready'],['Door',65,53,'Locked'],['Balcony',86,49,'Completed']];
  function scan(){
   pulse=clock+.001;pulseTarget=0;
   content.innerHTML='<div class="ex-wave"></div>'+targets.map(([title,x,y,label],i)=>
@@ -189,6 +251,7 @@ window.createExploration=function(root,tools,api){
  }
  function sampleSet(i){
   if(mode==='elar'){sample=i;selected=Math.min(selected,i)}
+  if(mode==='map')region=i;
   if(mode==='portals')chapter=i;
   if(mode==='deposit')levelReward=Boolean(i);
   show(mode);
@@ -201,18 +264,18 @@ window.createExploration=function(root,tools,api){
   if(op==='reset'){
    if(mode==='camp'){rested=false;bank=184;held=32}
    if(mode==='portals')door=0;
-   if(mode==='elar')selected=0;
+   if(mode==='elar'){selected=0;gardensSeen.clear()}
    return show(mode);
   }
   const d=op==='left'||op==='up'?-1:op==='right'||op==='down'?1:0;
   const ok=op==='ok',back=op==='back';
   if(phase==='flight'){if(ok||back)show('elar',back?'':'land');return}
-  if(phase==='land'){if(back||ok)show('elar');return}
+  if(phase==='land'){if(op==='map')return toggleMap();if(back||ok)show('elar');return}
   if(phase==='well'||phase==='closed'||phase==='ground'){
    if(ok||op==='map')show(mode);else if(back)api.go('hud');return;
   }
   if(phase==='visit'){
-   if(op==='map'&&!door){prevWorld='portals';show('map')}
+   if(op==='map')toggleMap();
    else if(back||ok)show('portals');return;
   }
   if(phase==='travel'){if(back)show('camp');return}
@@ -230,8 +293,16 @@ window.createExploration=function(root,tools,api){
   }else if(mode==='map'){
    if(d)pan(op==='up'||op==='down'?0:d,op==='up'||op==='down'?d:0);
    if(op==='out'||op==='in')zoom(op==='out'?-.16:.16);
-   if(op==='extra'||ok)centre();
-   if(back||op==='map'){if(prevWorld){prevWorld='';show('portals','visit')}else show('map','ground')}
+   if(op==='extra')centre();
+   if(ok||op==='layer')sampleSet((region+1)%5);
+   if(back||op==='map'){
+    if(api.closeMap?.())return;
+    if(prevWorld){
+     const to=prevWorld;prevWorld='';show(to,returnPhase);
+     if(to==='camp'&&!returnPhase)focusChoice(returnChoice);
+    }
+    else show('map','ground');
+   }
   }else if(mode==='portals'){
    if(d){door=(door+d+4)%4;portal()}
    if(back){if(!s.near)return api.go('hud');s.near=0;portal()}
@@ -244,14 +315,14 @@ window.createExploration=function(root,tools,api){
   }else if(mode==='pulse'){
    if(op==='scan'||(!pulse&&ok))scan();
    else if(d&&pulse){target(pulseTarget+d);pulse=clock}
-   else if(ok&&pulse){pulse=clock;say(['A tiny winter, caught in glass.','The door is locked.','The balcony is open.'][pulseTarget])}
+   else if(ok&&pulse){pulse=clock;say(['A tiny winter, caught in glass.','The door is locked. Find the key.','Balcony memory complete.'][pulseTarget])}
    else if(back){if(pulse){pulse=0;content.innerHTML='';hints()}else api.go('hud')}
   }else if(mode==='camp'){
    if(d)focusChoice(choice+d);
    if(back||(ok&&choice===2))show('camp','closed');
    else if(ok&&choice===0){
     if(!rested){hud.hidden=false;health.levels(43,72,56,true)}
-    hud.hidden=false;health.levels(100,0,0);say(rested?'Already rested':'Emotions restored');rested=true;
+    hud.hidden=false;health.levels(100,0,0);say(rested?'Already rested':'Emotions restored');rested=true;s.heal=clock;
    }else if(ok&&choice===1){
     start=clock;phase=root.dataset.phase='travel';content.innerHTML='';reward.hidden=true;deposit=null;
     say('Returning home…');hints();
@@ -262,6 +333,11 @@ window.createExploration=function(root,tools,api){
  }
  function refresh(){
   const elapsed=clock-start;
+  if(focus){
+   const progress=clamp((clock-focus.at)/.72,0,1);
+   root.style.setProperty('--progress',progress);
+   if(progress===1){clearFocus();command('ok');return}
+  }
   if(phase==='flight'){
    s.flight=ease(clamp(elapsed/2.5,0,1));
    if(quiet()||elapsed>=2.5)return show('elar','land');
@@ -270,9 +346,17 @@ window.createExploration=function(root,tools,api){
   if(pulse&&clock-pulse>6.5){pulse=0;content.innerHTML='';hints()}
   if(timer&&clock>=timer){timer=0;notice.textContent='';if(mode==='camp'&&!phase)hud.hidden=true}
   if(deposit)roll();
+  if(mode==='camp'){
+   s.time=clock;s.quiet=quiet();s.cue=Math.max(0,1-(clock-(s.heal??-10))*.75);
+   if(renderer){
+    canvas.hidden=false;
+    if(!renderer(s))canvas.hidden=true;
+   }
+   return;
+  }
   if(!['elar','map','portals'].includes(mode)||!['','flight','far'].includes(phase))return;
   s.rise=quiet()?1:ease(clamp(elapsed/.92,0,1));
-  const paintKey=[mode,!!renderer,root.clientWidth,s.panX,s.panY,s.zoom,s.rise,s.doorX,s.near,s.flight].join(',');
+  const paintKey=[mode,!!renderer,root.clientWidth,s.panX,s.panY,s.zoom,s.rise,s.doorX,s.near,s.doorState,s.flight].join(',');
   if(painted===paintKey)return;
   painted=paintKey;
   if(mode==='portals'){
@@ -315,19 +399,22 @@ window.createExploration=function(root,tools,api){
   const scanKey=mode==='pulse'&&window.LunorisKeys.fromCode(e.code)===api.binding(false,'Retro Pulse');
   const op=scanKey?'scan':({pagedown:'next',pageup:'prev',arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right',enter:'ok',' ':'ok',escape:'back',r:'extra',m:'map',x:'scan',w:'up',s:'down',a:'left',d:'right',e:mode==='map'?'in':'ok',q:'out'})[k];
   if(!op)return false;
+  if(op==='ok'&&!e.repeat&&hold(e.code))return true;
   if(op==='back')e.stopImmediatePropagation();
-  if(!e.repeat||mode==='map'||['left','right','up','down'].includes(op))command(op);
+  if(!e.repeat||(mode==='map'&&['in','out'].includes(op))||['left','right','up','down'].includes(op))command(op);
   return true;
  }
  function pad(i){
   const op=mode==='pulse'&&i===bind('Retro Pulse')?'scan':({0:'ok',1:'back',2:'extra',3:'next',6:'out',7:'in',8:'map',12:'up',13:'down',14:'left',15:'right'})[i];
-  if(!op||i===8&&mode!=='map'&&phase!=='visit')return false;
+  if(!op||i===8&&mode!=='map'&&phase!=='visit'&&phase!=='land')return false;
+  if(op==='ok'&&hold('pad'))return true;
   if(mode!=='map'||i!==6&&i!==7)command(op);
   return true;
  }
  let lastPad=0;
  function analog(p,t){
   const dt=clamp((t-lastPad)/1000,0,.06);lastPad=t;
+  if(focus?.source==='pad'&&!p?.buttons[0]?.pressed)clearFocus();
   if(!p){stick=0;return}
   const [x,y]=p.axes;
   if(mode==='map'&&!phase){
@@ -348,7 +435,7 @@ window.createExploration=function(root,tools,api){
  root.onclick=e=>{
   const b=e.target.closest('button');if(!b||pointerMoved)return;
   const data=b.dataset;
-  if(data.garden!==undefined){selected=s.pick=+data.garden;command('ok')}
+  if(mode==='elar'&&!phase&&(data.garden!==undefined||data.op==='ok')){if(!e.detail)command('ok')}
   else if(data.pin!==undefined)centre(+data.pin);
   else if(data.door!==undefined){door=+data.door;portal()}
   else if(data.target!==undefined){target(+data.target);command('ok')}
@@ -360,17 +447,28 @@ window.createExploration=function(root,tools,api){
   const b=e.target.closest('button');
   if(!b||b.disabled||e.pointerType!=='mouse')return;
   if(b.dataset.choice!==undefined)focusChoice(+b.dataset.choice);
-  if(b.dataset.garden!==undefined&&selected!==+b.dataset.garden){
+  if(!focus&&b.dataset.garden!==undefined&&selected!==+b.dataset.garden){
    selected=s.pick=+b.dataset.garden;
    content.querySelectorAll('[data-garden]').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===selected)));
   }
  };
  root.onpointerdown=e=>{
   pointerMoved=false;
+  if(mode==='elar'&&!phase){
+   const b=e.target.closest('button');
+   if(!b||b.disabled||e.button!==0)return;
+   if(b.dataset.garden!==undefined){
+    selected=s.pick=+b.dataset.garden;
+    content.querySelectorAll('[data-garden]').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===selected)));
+   }
+   if(b.dataset.garden!==undefined||b.dataset.op==='ok')hold(e.pointerId);
+   return;
+  }
   if(mode!=='map'||phase||e.target.closest('button'))return;
   drag=[e.clientX,e.clientY];root.setPointerCapture(e.pointerId);
  };
  root.onpointermove=e=>{
+  if(mode==='camp')s.tip=clamp((e.clientX-root.getBoundingClientRect().left)/root.clientWidth*2-1,-1,1);
   if(!drag||!e.buttons)return;
   const k=29.85/root.clientWidth/s.zoom;
   pan((drag[0]-e.clientX)*k,(drag[1]-e.clientY)*k);drag=[e.clientX,e.clientY];pointerMoved=true;
@@ -381,11 +479,19 @@ window.createExploration=function(root,tools,api){
  function enter(){
   active=true;stick=0;tools.hidden=false;wasDay=hud.classList.contains('day');hud.classList.remove('day');
   hud.inert=true;stage.classList.add('in-exploration');health=api.hud();
-  last=performance.now();prevWorld='';show(mode);frame=requestAnimationFrame(tick);
+  last=performance.now();
+  if(resuming){
+   hud.hidden=!hudVisible;
+   refreshHealth();
+   painted='';before();toolBar();hints();refresh();
+  }else{prevWorld='';show(mode)}
+  resuming=false;frame=requestAnimationFrame(tick);
  }
  function leave(){
+  hudVisible=!hud.hidden;drag=null;
+  clearFocus();
   active=false;cancelAnimationFrame(frame);tools.hidden=true;hud.inert=false;
   stage.classList.remove('in-exploration');hud.classList.toggle('day',wasDay);health.restore();
  }
- return {enter,leave,key,pad,analog,device:hints};
+ return {enter,leave,key,pad,analog,select,device:hints,dreamLocation,toggleMap,resume(){resuming=true}};
 };

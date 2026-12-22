@@ -1,4 +1,16 @@
 .hw-world{position:absolute;inset:0;pointer-events:none}
+.hw-fear-eye{position:absolute;width:3.1cqw;left:48.45%;top:24%;opacity:0;translate:0 .45cqw;color:#ffae91;filter:drop-shadow(0 .15cqw .15cqw #22081e) drop-shadow(0 0 .4cqw #ff383cb5);transition:opacity .55s ease,translate .42s ease;scale:var(--hudScale,1)}
+.hw-fear-eye.visible{opacity:1;translate:0 0}
+.hw-fear-eye svg{display:block;width:100%}
+.hw-moods{display:flex;align-items:center;gap:3px}
+.hw-moods button:disabled{opacity:.42}
+#hud[data-design="moonlight"].hw-serene .instrument{--barScale:min(1.115,calc(var(--hudScale,1) * 1.14))}
+#hud[data-design="moonlight"].hw-serene .clarityStream{filter:drop-shadow(0 0 .24cqw #a9effb8a)}
+@media(prefers-reduced-motion:no-preference){
+ #stage:not(.reduceFlashes) #hud[data-design="moonlight"] :is(.instrument,.pulseTrace){transition:scale .55s ease,transform .55s ease}
+}
+@media(prefers-reduced-motion:reduce){.hw-fear-eye{transition:none}}
+#stage.reduceFlashes .hw-fear-eye{transition:none}
 #hud.immersive .hw-goal{display:none}
 .hw-goal{
  position:absolute;left:48.2%;top:43.7%;width:3.26cqw;aspect-ratio:1;translate:-50% -50%;

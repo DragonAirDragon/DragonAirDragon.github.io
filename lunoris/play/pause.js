@@ -1,8 +1,8 @@
 window.createPause = function(root,api,bar) {
   const designs=['Dream Veil','Moon Garden','Stillness'];
   const slugs=['veil','garden','stillness'];
-  const actions=['Resume','Settings','Photo Mode','Respawn','Quit to Menu','Quit Game'];
-  const ask=['','','','Return to the last checkpoint?','Return to the main menu?','Quit the game?'];
+  const actions=['Resume','Settings','Respawn','Quit to Menu','Quit Game'];
+  const ask=['','','Return to the last checkpoint?','Return to the main menu?','Quit the game?'];
   const $=s=>root.querySelector(s), $$=s=>[...root.querySelectorAll(s)];
   let index=0, variant=Math.max(0,slugs.indexOf(new URLSearchParams(location.search).get('pause'))), confirm=-1, photo=false, hidden=false;
   const mist=Array.from({length:42},(_,i)=>{
@@ -65,7 +65,7 @@ window.createPause = function(root,api,bar) {
     <div class="pv-shade"></div><div class="pv-haze"></div>${garden}
     <div class="pv-motes">${mist}</div>
     <div class="pv-body">
-      <div class="pv-mark"><img src="logo.png" alt="Lunoris"><span>Chapter I</span></div>
+      <div class="pv-mark"><img src="logo.png" alt="Lunoris"><div class="pv-shards" role="img" aria-label="Lunoris"></div><span>Chapter I</span></div>
       <div class="pv-list">${actions.map(a=>`<button>${a}</button>`).join('')}</div>
       <section class="pv-progress" aria-label="Level progress">
         <div class="pv-moon" hidden aria-hidden="true"><canvas width="288" height="288"></canvas></div><h2></h2>
@@ -81,6 +81,14 @@ window.createPause = function(root,api,bar) {
   bar.innerHTML=designs.map((d,i)=>`<button title="${i+1}">${d}</button>`).join('');
   const variants=[...bar.children],buttons=$$('.pv-list button'),options=$$('.pv-confirm button');
   const world=$('.pv-world'),scene=$('.pv-scene'), shot=$('.pv-photo');
+  // Use the original gaps in the uploaded wordmark as the fragment boundaries.
+  for(const [i,[x,y,w,h,src]] of (window.lunorisFracture||[]).entries()){
+    const piece=new Image();
+    piece.alt='';piece.src='data:image/png;base64,'+src;
+    const angle=i*2.39996;
+    piece.style.cssText=`left:${x}%;top:${y}%;width:${w}%;height:${h}%;--dx:${Math.cos(angle)*.095}cqw;--dy:${Math.sin(angle)*.13}cqw;animation-duration:${3.2+i%8*.36}s;animation-delay:-${i%13*.47}s`;
+    $('.pv-shards').append(piece);
+  }
   const worlds=['Dream','Nightmare','ELAR','Gardens'];
   const headings=['The First Path','Nightmare Pockets','ELAR','Gardens'];
   const moon=$('.pv-moon'), progressCard=$('.pv-progress');
@@ -92,18 +100,21 @@ window.createPause = function(root,api,bar) {
     worlds.map(n=>`<button title="Moon world (N / R3)">${n}</button>`).join('');
   bar.append(controls);
   const [toggle,...presets]=controls.children;
+  const locationIndex=()=>sky<0?(api.progress().day?0:1):sky;
   function displayMoon(){
     const active=enabled&&!progressCard.hidden&&!photo&&!root.hidden;
     moon.hidden=!active;
-    $('.pv-progress h2').textContent=headings[enabled?sky:api.progress().day?0:1];
+    const level=locationIndex();
+    root.classList.toggle('pv-nightmare',level===1&&!!window.lunorisFracture);
+    $('.pv-progress h2').textContent=headings[level];
     toggle.textContent=enabled?'Moon on':'Moon off';
     toggle.setAttribute('aria-pressed',String(enabled));
-    presets.forEach((b,i)=>b.setAttribute('aria-pressed',String(enabled&&sky===i)));
+    presets.forEach((b,i)=>b.setAttribute('aria-pressed',String(level===i)));
     if(active){
-      moon.dataset.sky=worlds[sky];
+      moon.dataset.sky=worlds[level];
       drawMoon??=window.createPauseMoon?.($('canvas'))||(()=>{});
     }
-    drawMoon?.(active?sky:-1);
+    drawMoon?.(active?level:-1);
   }
   function chooseMoon(i){
     if(confirm>=0||photo)return;
@@ -128,7 +139,7 @@ window.createPause = function(root,api,bar) {
   }
   function prompts(){
     const key=(a,b,t,op)=>`<button data-op="${op}">${api.prompt(a,b)} ${t}</button>`;
-    $('.pv-keys').innerHTML=key('Enter',0,'Select','select')+key('Esc',1,'Resume','resume');
+    $('.pv-keys').innerHTML=key('J',3,'Journal','journal')+key('F',2,'Photo Mode','photo')+key('Enter',0,'Select','select')+key('Esc',1,'Resume','resume');
     if(photo) $('.pv-photo .keyline').innerHTML=key('−',6,'Out','out')+key('+',7,'In','in')+
       key('F',2,filters[lens][0],'filter')+key('Enter',0,'Free camera','free')+key('H',3,'Hide UI','hide')+key('Esc',1,'Back','resume');
   }
@@ -159,7 +170,7 @@ window.createPause = function(root,api,bar) {
       const url=new URL(location.href);
       if(variant)url.searchParams.set('pause',slugs[variant]);
       else url.searchParams.delete('pause');
-      if(enabled)url.searchParams.set('moon',worlds[sky].toLowerCase());
+      if(enabled)url.searchParams.set('moon',worlds[locationIndex()].toLowerCase());
       else url.searchParams.delete('moon');
       if(url.href!==location.href)history.replaceState(null,'',url);
     }
@@ -181,17 +192,18 @@ window.createPause = function(root,api,bar) {
   function act(){
     if(confirm>=0){
       const okay=confirm===1;dialog(-1);
-      if(okay)api.go(['','','','respawn','menu','quit'][index]);
-    }else if(index===2)frame(true);
-    else if(ask[index])dialog(0);
-    else api.go(index===0?'hud':'settings');
+      if(okay)api.go(['','','respawn','menu','quit'][index]);
+    }else if(ask[index])dialog(0);
+    else api.go(index===0?'resume':'settings');
   }
   function input(op) {
     if(!op)return false;
     if(photo)photoAction(op);
     else if(op==='select')act();
-    else if(op==='resume')confirm>=0?dialog(-1):api.go('hud');
+    else if(op==='resume')confirm>=0?dialog(-1):api.go('resume');
     else if(confirm>=0){if(['left','right','up','down'].includes(op))dialog(1-confirm)}
+    else if(op==='photo'||op==='filter')frame(true);
+    else if(op==='journal'||op==='hide')api.go('journal');
     else if(op==='moon')toggle.click();
     else if(op==='sky')chooseMoon((sky+1)%worlds.length);
     else if(op==='up'||op==='down')highlight(index+(op==='up'?-1:1));
@@ -237,7 +249,9 @@ window.createPause = function(root,api,bar) {
     $('.pv-metrics').innerHTML=window.lunorisProgressRows([[orbs,Math.max(24,orbs)],[2,5],[1,3]]);
   }
   return {
+    dreamLocation:()=>locationIndex()!==1,
     enter(previous){
+      if(['combat','exploration','events','hud'].includes(previous))sky=-1;
       highlight(previous==='settings'?1:0);dialog(-1);
       frame(false);progress();look(variant);prompts();
     },
@@ -247,7 +261,7 @@ window.createPause = function(root,api,bar) {
     key(e){
       const k=e.key.toLowerCase();
       const op=({arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right',w:'up',s:'down',a:'left',d:'right',enter:'select',' ':'select',escape:'resume',
-        '1':'1','2':'2','3':'3',m:'moon',n:'sky',f:'filter',h:'hide','+':'in','=':'in','-':'out'})[k];
+        '1':'1','2':'2','3':'3',m:'moon',n:'sky',j:photo?null:'journal',f:'filter',h:photo?'hide':null,'+':'in','=':'in','-':'out'})[k];
       if(e.repeat&&['select','resume','hide','filter','moon','sky'].includes(op))return true;
       return input(op);
     },

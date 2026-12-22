@@ -1,10 +1,24 @@
 // UI shared by all growth stages. Model and environment are only loaded on opening Petting.
+window.LunorisGrowthLimit=id=>id==='hope'||id==='joy'?3:4;
 window.createPetting = function createPetting(root,tools,api){
  const echoes=['hope','joy','stillness','wonder','sadness','serenity'];
  const species={freddy:'Miniature Dachshund',fareeda:'Munchkin Scottish Fold Cat',kurtam:'Sugar Glider',centric:'Blue-and-gold Macaw'};
  const forms=['Cocoon','Pre-Hatch','Hatched','Young Adult'];
  const shots={freddy:'freddy-hub',fareeda:'A156',kurtam:'A163',centric:'A148'};
- const moods={hope:'Calm',joy:'Playful',stillness:'Peaceful',wonder:'Curious',sadness:'Quiet',serenity:'Serene'};
+ const moods=['Calm','Unsettled','Strained'];
+ const traits={
+  freddy:['Awareness','Notices danger and hidden treasure from farther away.','wonder'],
+  fareeda:['Serenity','Her presence eases Fear and Stress for longer.','serenity'],
+  kurtam:['Curiosity','Glides farther and spots hidden ledges.','hope'],
+  centric:['Wisdom','Spots hidden objects from farther away.','stillness']
+ };
+ // Hope and Joy do not reach Young Adult in the Chapter 1 preview.
+ const passives={
+  stillness:'Slows Clarity loss under stress.',
+  sadness:'Helps Lunora recover after a nightmare.',
+  wonder:'Helps reveal hidden paths.',
+  serenity:'Slows Clarity loss during panic.'
+ };
  const label=s=>s[0].toUpperCase()+s.slice(1);
  const paths={
   hope:'M24 39C20 29 9 21 24 4C39 21 28 29 24 39ZM17 17Q12 11 6 14Q2 18 2 25Q10 30 20 30M31 17Q36 11 42 14Q46 18 46 25Q38 30 28 30M24 27Q18 19 24 12Q30 19 24 27ZM15 42Q22 38 33 41Q29 45 18 45Q14 45 15 42Z',
@@ -15,8 +29,12 @@ window.createPetting = function createPetting(root,tools,api){
   serenity:'M2 32Q24 39 46 32M10 40Q24 44 38 40M24 6C17 16 15 22 24 29C33 22 31 16 24 6ZM17 20L5 16Q6 29 22 30M31 20L43 16Q42 29 26 30',
   growth:'M23 41C19 30 24 17 35 10M24 27Q19 11 42 5Q44 26 24 27ZM21 34Q5 34 6 16Q22 18 21 34ZM13 42Q23 39 34 42',
   mood:'M10 22C11 12 16 7 24 7C35 7 41 16 41 25C41 36 33 41 24 41C14 41 7 34 7 25M13 21Q16 26 20 21M28 21Q32 26 35 21M20 30Q24 34 28 30',
+  Unsettled:'M10 22C11 12 16 7 24 7C35 7 41 16 41 25C41 36 33 41 24 41C14 41 7 34 7 25M14 20L20 21M28 21L34 20M20 30H28',
+  Strained:'M10 22C11 12 16 7 24 7C35 7 41 16 41 25C41 36 33 41 24 41C14 41 7 34 7 25M14 18L20 21L14 23M34 18L28 21L34 23M20 32Q24 27 28 32',
+  passive:'M24 4Q26 22 42 24Q26 26 24 44Q22 26 6 24Q22 22 24 4ZM35 8V16M31 12H39',
   lock:'M15 20V14C15 2 33 2 33 14V20M10 20H38V33Q37 40 24 44Q11 40 10 33ZM24 28V34'
  };
+ window.lunorisEmotionIcon=mark;
  function mark(id){
   return `<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.35"><path d="${paths[id]}"/></svg>`;
  }
@@ -32,13 +50,16 @@ window.createPetting = function createPetting(root,tools,api){
  }
  tools.innerHTML=switcher('petName','character',`<optgroup label="Echo Creatures">${opts(echoes)}</optgroup><optgroup label="Companions">${opts(Object.keys(species))}</optgroup>`)+
   switcher('petGrowth','growth stage',forms.map((s,i)=>`<option value="${i+1}">${s}</option>`).join(''))+
-  switcher('petHub','hub','<option value="dream">Dream Hub</option><option value="real">Real Hub</option>');
- const [name,growth,hub]=tools.querySelectorAll('select');
+  switcher('petHub','hub','<option value="dream">Dream Hub</option><option value="real">Real Hub</option>')+
+  switcher('petMood','mood',opts(moods));
+ const [name,growth,hub,mood]=tools.querySelectorAll('select');
+ mood.title='Change mood · M / X / □';
  const params=new URLSearchParams(location.search);
  name.value=params.get('pet')||'hope';
  if(name.selectedIndex<0)name.selectedIndex=0;
  growth.value=/^[1-4]$/.test(params.get('growth'))?params.get('growth'):'3';
  hub.value=params.get('hub')==='real'?'real':'dream';
+ mood.value=moods.includes(params.get('mood'))?params.get('mood'):moods[0];
  root.innerHTML=`<div class="pt-distance"></div><div class="pt-light"></div><canvas class="pt-scene"></canvas>
   <div class="pt-vignette"></div><div class="pt-card"></div>
   <div class="keyline"></div><div class="pt-veil"><i></i><button type="button" hidden>Try again</button></div>`;
@@ -103,7 +124,7 @@ window.createPetting = function createPetting(root,tools,api){
   contact=now;
   if(now<until)return;
   joy+=Math.min(.087,dist)*.80;
-  if(joy>=1)delight();
+  if(joy>=.42)delight();
  }
  function pointerMove(e){
   if(real&&down&&e.pointerId===pointer){
@@ -150,16 +171,51 @@ window.createPetting = function createPetting(root,tools,api){
    hand:running&&!real&&!away,touching,pressure,roll,
    heartTime:running&&!real&&left>0?Math.max(0,2.45-left):-1});
  }
- function row(key,title,value){
-  return `<div class="pt-row">${mark(key)}<span>${title}</span>${value?`<b>${value}</b>`:''}</div>`;
+ function row(key,title,value,extra=''){
+  return `<div class="pt-row ${extra}">${mark(key)}<span>${title}</span>${value?`<b>${value}</b>`:''}</div>`;
+ }
+ function describe(){
+  const id=name.value;
+  const echo=echoes.includes(id);
+  card.classList.toggle('pt-pet',!echo);
+  card.setAttribute('aria-live','polite');
+  if(!echo){
+   const [trait,description,icon]=traits[id];
+   card.innerHTML=`<strong>${label(id)}</strong><p>${species[id]}</p>${branch}
+    <div class="pt-trait">${mark(icon)}${trait}</div><div class="pt-detail">${description}</div>`;
+   return;
+  }
+  const level=Number(growth.value);
+  const passive=level===4&&passives[id];
+  card.innerHTML=`<div class="pt-title">${mark(id)}<div><span>Emotion</span><strong>${label(id)}</strong></div></div>${branch}
+   ${row('growth','Growth Stage',forms[level-1])}
+   ${row(mood.value==='Calm'?'mood':mood.value,'Mood',mood.value)}
+   ${passive?row('passive','Passive')+'<div class="pt-detail">'+passive+'</div>':row('lock','Passive','','pt-locked')}`;
+ }
+ function remember(){
+  if(location.protocol==='file:')return;
+  const url=new URL(location.href),echo=echoes.includes(name.value);
+  url.searchParams.set('pet',name.value);
+  url.searchParams.delete(echo?'hub':'growth');
+  url.searchParams.set(echo?'growth':'hub',echo?growth.value:hub.value);
+  if(echo)url.searchParams.set('mood',mood.value);
+  else url.searchParams.delete('mood');
+  history.replaceState(null,'',url);
+ }
+ function setStage(value){
+  const limit=window.LunorisGrowthLimit(name.value);
+  if(growth.length!==limit)growth.innerHTML=forms.slice(0,limit).map((s,i)=>`<option value="${i+1}">${s}</option>`).join('');
+  growth.value=String(Math.min(limit,value));
  }
  async function refresh(){
   const version=++token;
-  const id=name.value,echo=echoes.includes(id),level=echo?Number(growth.value):0;
+  const id=name.value,echo=echoes.includes(id);
+  setStage(Number(growth.value)||3);
+  const level=echo?Number(growth.value):0;
   real=!echo&&hub.value==='real';
   lookX=lookY=0;
   const world=echo?(echoes.indexOf(id)<3?id:'elar'):hub.value;
-  growth.parentNode.hidden=!echo;hub.parentNode.hidden=echo;
+  growth.parentNode.hidden=mood.parentNode.hidden=!echo;hub.parentNode.hidden=echo;
   root.dataset.model=id+(level||'');root.dataset.actor=id;root.dataset.world=world;
   root.dataset.ready='false';
   retry.hidden=true;
@@ -168,19 +224,9 @@ window.createPetting = function createPetting(root,tools,api){
   api.before(shots[id]||'A142');
   beforeTitle.textContent=echo?'Unreal · Petting example':id==='freddy'?'Unreal · Freddy in hub':'Unreal';
   document.getElementById('oldImg').classList.add(id==='freddy'?'pt-hub':'pt-before');
-  card.innerHTML=echo?
-   `<div class="pt-title">${mark(id)}<div><span>Alignment</span><strong>${label(id)}</strong></div></div>${branch}
-     ${row('growth','Growth Stage',forms[level-1])}${row('mood','Mood',moods[id])}${row('lock','Passive')}`:
-   `<strong>${label(id)}</strong><p>${species[id]}</p>`;
-  card.classList.toggle('pt-pet',!echo);
+  describe();
   setRunning(!real);
-  if(location.protocol!=='file:'){
-   const url=new URL(location.href);
-   url.searchParams.set('pet',id);
-   url.searchParams.delete(echo?'hub':'growth');
-   url.searchParams.set(echo?'growth':'hub',echo?level:world);
-   history.replaceState(null,'',url);
-  }
+  remember();
   try{
    await (boot||=api.petScene());
    if(!active||token!==version)return;
@@ -202,12 +248,17 @@ window.createPetting = function createPetting(root,tools,api){
   sel.selectedIndex=(sel.selectedIndex+d+sel.length)%sel.length;
   sel.onchange();
  }
- for(const sel of [name,growth,hub]){
-  sel.onchange=()=>{if(sel===name)growth.value='3';api.focus();refresh()};
+ for(const sel of [name,growth,hub,mood]){
+  sel.onchange=()=>{
+   if(sel===name)growth.value='3';
+   api.focus();
+   if(sel===mood){describe();remember()}else refresh();
+  };
   for(const b of sel.parentNode.querySelectorAll('button'))b.onclick=()=>step(sel,Number(b.dataset.step));
  }
  function key(e){
   const k=e.key;
+  if(k.toLowerCase()==='m'&&!mood.parentNode.hidden){if(!e.repeat)step(mood,1);return true}
   if(k==='ArrowLeft'||k==='ArrowRight')step(name,k==='ArrowLeft'?-1:1);
   else if(k==='ArrowUp'||k==='ArrowDown')step(growth.parentNode.hidden?hub:growth,k==='ArrowUp'?1:-1);
   else if(k==='Escape'&&!real&&running)setRunning(false);
@@ -234,7 +285,8 @@ window.createPetting = function createPetting(root,tools,api){
  let latestPad=0;
  return {
   select(id,level,world){
-   name.value=id;growth.value=String(level||3);hub.value=world==='real'?'real':'dream';
+   name.value=id;setStage(level||3);
+   hub.value=world==='real'?'real':'dream';
   },
   enter(){
    active=true;tools.hidden=false;document.getElementById('compare').classList.add('petting');
@@ -251,7 +303,7 @@ window.createPetting = function createPetting(root,tools,api){
   device:hints,key,analog,
   pad(i){
    if(i===7)return true;
-   const k=({0:'Enter',1:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'})[i];
+   const k=({0:'Enter',1:'Escape',2:'m',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'})[i];
    return k?key({key:k}):false;
   }
  };

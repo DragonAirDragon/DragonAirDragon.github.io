@@ -18,6 +18,14 @@ window.createHudWorld = function(hud,panel,api){
   </div>`;
  hud.querySelector('.task').before(layer);
  const meter=layer.querySelector('.hw-rush');
+ const fear=document.createElement('span');
+ fear.className='hw-fear-eye';
+ fear.setAttribute('role','img');fear.setAttribute('aria-label','Fear');
+ fear.innerHTML=`<svg viewBox="0 0 52 46" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+  <path d="M3 23Q24 -2 49 23Q28 48 3 23Z" fill="#260d25"/><path d="M26 13Q18 22 26 33Q34 22 26 13Z" fill="currentColor"/>
+  <path d="M24 7L26 1L28 7M11 11L7 5M41 11L45 5M37 34L42 40M15 34L10 40M26 38V45"/>
+ </svg>`;
+ layer.append(fear);
  const signs=Array.from(meter.children);
  const controls=document.createElement('div');
  controls.className='hw-controls';
@@ -25,8 +33,27 @@ window.createHudWorld = function(hud,panel,api){
   <b>Lucid Rush</b>
   ${[0,1,2,3].map(n=>`<button type="button" aria-label="${n} of 3" data-charge="${n}">${n}</button>`).join('')}
  </div>
- <button class="hw-cycle" type="button"></button>`;
+ <button class="hw-cycle" type="button"></button>
+ <div class="hw-moods" role="group" aria-label="HUD preview">
+  <button class="hw-fear" type="button" aria-pressed="false"></button>
+  <button class="hw-calm" type="button" aria-pressed="false"></button>
+ </div>`;
  panel.append(controls);
+ const fearButton=controls.querySelector('.hw-fear'),calmButton=controls.querySelector('.hw-calm');
+ function hesitate(on){
+  fearButton.setAttribute('aria-pressed',String(on));
+  fear.classList.toggle('visible',on);
+ }
+ function serenity(on){
+  calmButton.setAttribute('aria-pressed',String(on));
+  hud.classList.toggle('hw-serene',on);
+ }
+ fearButton.onclick=()=>hesitate(!fear.classList.contains('visible'));
+ calmButton.onclick=()=>serenity(!hud.classList.contains('hw-serene'));
+ new MutationObserver(()=>{
+  calmButton.disabled=hud.dataset.design!=='moonlight';
+  if(calmButton.disabled)serenity(false);
+ }).observe(hud,{attributes:true,attributeFilter:['data-design']});
  const choices=controls.querySelectorAll('[data-charge]'),run=controls.querySelector('.hw-cycle');
  const initial=new URLSearchParams(location.search).get('charge');
  let count=/^[1-3]$/.test(initial)?Number(initial):0;
@@ -41,6 +68,9 @@ window.createHudWorld = function(hud,panel,api){
  }
  function device(){
   const pad=api.padMode();
+  fearButton.innerHTML=api.prompt('F','RS')+(pad?' ↓':'')+' Fear';
+  calmButton.innerHTML=(pad?'':api.prompt('B','RS'))+' Serenity';
+  calmButton.disabled=hud.dataset.design!=='moonlight';
   controls.querySelector('b').innerHTML=api.prompt('R','RS')+(pad?' ↔':'')+' Lucid Rush';
   run.innerHTML=api.prompt('T','RS')+(pad?' ↑':'')+(timer?' Stop':' Play cycle');
   run.setAttribute('aria-pressed',String(!!timer));
@@ -97,7 +127,7 @@ window.createHudWorld = function(hud,panel,api){
  run.onclick=cycle;
  return {
   enter(){active=true;device();paint(count)},
-  leave(){active=false;stop()},
+  leave(){active=false;stop();hesitate(false);serenity(false)},
   encounter(){
    const saved=count;
    stop();
@@ -105,6 +135,11 @@ window.createHudWorld = function(hud,panel,api){
   },
   track,device,
   key(e){
+   if(e.code==='KeyW'||e.code==='ArrowUp')hesitate(false);
+   if(e.code==='KeyF'||e.code==='KeyB'){
+    if(!e.repeat)(e.code==='KeyF'?fearButton:calmButton).click();
+    return true;
+   }
    if(e.code!=='KeyR'&&e.code!=='KeyT')return false;
    if(!e.repeat)e.code==='KeyR'?step(!e.shiftKey):cycle();
    return true;
@@ -112,6 +147,12 @@ window.createHudWorld = function(hud,panel,api){
   pad(i){
    if(i===18||i===19)step(i===19);
    else if(i===20)cycle();
+   else if(i===21){
+    if(fear.classList.contains('visible')){hesitate(false);if(!calmButton.disabled)serenity(true)}
+    else if(hud.classList.contains('hw-serene'))serenity(false);
+    else hesitate(true);
+   }
+   else if(i===12){hesitate(false);return false}
    else return false;
    return true;
   }

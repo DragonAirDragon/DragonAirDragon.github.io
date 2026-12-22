@@ -19,8 +19,33 @@ window.createEvents=function(root,tools,api){
  let id=ids.includes(params.get('scene'))?params.get('scene'):ids[0];
  let world,loading,active=false,ready=false,health,wasDay,last,frame,first=true;
  const held=new Set(),playing=new Set();
- let s,voice,stick=0,sound=true,discovered=false,visited=false;
+ let s,voice,stick=0,sound=true,discovered=false,visited=false,resuming=false;
  const counts=[0,0,0];
+ const lessons=[
+  ['Move','Move forward'],
+  ['Jump','Jump'],
+  ['Double jump','Jump','Jump again in the air.'],
+  ['Draw weapon','Draw or sheathe'],
+  ['Clarity',null,'Keep your Clarity to stay in the dream.'],
+  ['Stress',null,'The red pulse tracks Stress in nightmares.'],
+  ['Hope',null,'As you endure Stress, Hope blooms.']
+ ];
+ function lesson(index){
+  if(index<0||index>=lessons.length)return show('hints');
+  s.lesson=index;s.motion='Idle';s.dest=null;s.night=index>=3;
+  root.classList.toggle('ev-night',s.night);
+  root.dataset.lesson=String(index);
+  health.levels(...(index<3?[96,0,56]:index===4?[48,20,20]:index===5?[67,77,34]:index===6?[86,25,100]:[85,17,14]));
+  phase('lesson');controls();
+ }
+ function lessonKey(v,pad){
+  if(s.phase!=='lesson')return false;
+  const action=lessons[s.lesson][1];
+  if(action&&v===api.binding(pad,action)){
+   lesson(s.lesson+1);return true;
+  }
+  return false;
+ }
  root.innerHTML=`
  <div class="ev-sky"></div><canvas aria-hidden="true"></canvas><div class="ev-vignette"></div>
  <div class="ev-title" role="status"></div>
@@ -36,8 +61,12 @@ window.createEvents=function(root,tools,api){
  function silence(){for(const a of playing)stop(a);voice=null}
  function play(name,volume=.72,offset=0){
   if(!active||!sound||document.hidden)return;
+  const prefs=window.lunorisSettings.values;
+  const speech=name.startsWith('cen')||name==='joy-first';
+  const level=speech?prefs.VoiceVolume*10**(prefs.VoiceBoost/20):prefs.SFXVolume;
   const a=new Audio(folder+name+'.mp3');
-  a.volume=volume;a.currentTime=offset;playing.add(a);a.onended=()=>playing.delete(a);
+  a.volume=prefs.Muted?0:Math.min(1,volume*prefs.MasterVolume*level/10000);
+  a.currentTime=offset;playing.add(a);a.onended=()=>playing.delete(a);
   a.play().catch(()=>playing.delete(a));return a;
  }
  function toolbar(){
@@ -49,6 +78,7 @@ window.createEvents=function(root,tools,api){
   if(id==='speech')options=option('repeat','Replay line');
   if(id==='discovery')options=option('first','First visit')+option('again','Return');
   if(id==='interaction'||id==='hints')options=['near','far'].includes(s.phase)?option('range',s.phase==='near'?'Step away':'Approach'):'';
+  if(id==='hints')options+=s.phase==='lesson'?option('end-lesson','Canvas'):option('teach','First steps');
   if(id==='pockets')options=s.total<12?option('auto',s.auto?'Stop':'Collect trail'):'';
   tools.innerHTML=ids.map(k=>'<button data-scene="'+k+'" aria-pressed="'+(id===k)+'">'+scenes[k][0]+'</button>').join('')+
    '<div>'+options+option('reset','Restart')+option('sound',sound?'Sound on':'Sound off')+'</div>';
@@ -81,16 +111,23 @@ window.createEvents=function(root,tools,api){
   if(id==='speech')html=extra(s.away?'Find Centric':'Look away')+button('urgent','Warning',binding('Interact'))+primary('Next line');
   if(id==='echo'){
    const full=s.counts[s.emotion]===3;
+   if(echoEntry())renderEcho();
    html=switcher(emotions[s.emotion])+extra('New combo')+primary(s.counts.every(n=>n===3)?'Replay':full?'Next emotion':'Collect');
   }
   if(id==='discovery')html=primary(s.first?'Return':'First visit');
   if(id==='hints'){
-   if(p==='inspect')html=switcher('Painting')+close('Step back');
+   if(p==='lesson'){
+    const [label,action,text]=lessons[s.lesson];
+    const glyph=!s.lesson?prompt(['Move forward','Move left','Move back','Move right'].map(a=>api.binding(false,a)),'LS'):action?binding(action):'';
+    html=switcher('Hint')+close('Close');
+    context='<button class="ev-teach" data-op="primary"><span>'+label+'</span>'+glyph+'</button>'+
+     (text?'<small>'+text+'</small>':'');
+   }else if(p==='inspect')html=switcher('Painting')+close('Step back');
    else{
-    html=move+(p==='far'?primary('Approach'):'');
-    if(p==='near')context=button('primary','Inspect the canvas',binding('Interact'));
+    html=move+(p==='far'?primary('Approach'):'')+button('teach','First steps',prompt('T',10));
+    if(p==='near')context='<button data-op="primary">Inspect the canvas'+binding('Interact')+'</button>';
     else if(s.revealed>s.time)context='A painting is nearby';
-    else context=button('pulse','Retro Pulse',binding('Retro Pulse'));
+    else context='<button data-op="pulse">Retro Pulse'+binding('Retro Pulse')+'</button>';
    }
   }
   if(id==='pockets')html=s.total===12?primary('Replay'):move+primary('Collect');
@@ -111,11 +148,15 @@ window.createEvents=function(root,tools,api){
   speech.innerHTML='<b>Centric</b><span>'+text+'</span>';
   if(offset<duration)voice=play('cen'+file,.95,offset);
  }
- function showEcho(){
-  s.echoAt=s.time;
+ function echoEntry(){
+  if(!active||id!=='echo'||!s||s.time-s.echoAt>=5||!s.counts[s.emotion])return null;
+  return {emotion:emotions[s.emotion],count:s.counts[s.emotion]};
+ }
+ function renderEcho(){
   const i=s.emotion;
   echo.innerHTML='<span class="ev-light"><span class="pv-echo"><img alt="" src="ColleactableOrb.webp"></span></span>'+
-   '<div>Echo Light <b>'+emotions[i]+'</b></div><strong>'+s.counts[i]+' / 3</strong>';
+   '<div>Journal has been updated<b>'+emotions[i]+' Echo Light'+(i===2?' '+s.counts[i]+' of 3':'')+'</b>'+
+   '<button data-op="journal">'+prompt('J',8)+(api.padMode()?'Hold to read':'Read entry')+'</button></div>';
   echo.style.setProperty('--tone',['#ffdf95','#ff9eb9','#a3f6ff'][i]);
  }
  function unlock(tier){
@@ -123,8 +164,9 @@ window.createEvents=function(root,tools,api){
   combo.innerHTML='<img src="'+folder+'combo'+tier+'.png" alt="Combo '+(tier+1)+'"><span>New combo unlocked</span>';
  }
  function emotion(i){
-  s.emotion=(i+3)%3;s.collect=-50;s.echoAt=-50;
-  if(s.counts[s.emotion])showEcho();controls();
+  stop(voice);
+  s.emotion=(i+3)%3;s.collect=-50;s.echoAt=s.spoken=-50;
+  controls();
  }
  function collect(){
   if(s.time-s.collect<.36)return;
@@ -133,7 +175,15 @@ window.createEvents=function(root,tools,api){
    let next=s.emotion;do{next=(next+1)%3}while(s.counts[next]===3);
    emotion(next);return;
   }
-  s.collect=s.time;s.counts[s.emotion]++;play('echo',.5);showEcho();controls();
+  s.collect=s.echoAt=s.time;s.counts[s.emotion]++;play('echo',.5);
+  api.onEcho?.(echoEntry());
+  // LunoraEchoOrb.cpp queues EchoLight_Joy_First. FMOD LUN014 uses take 004.
+  if(s.emotion===1&&s.counts[1]===1){
+   s.spoken=s.time;
+   voice=play('joy-first',.95);
+   speech.textContent="I’m finally figuring this place out. Feels good.";
+  }
+  controls();
  }
  function pocket(advance=true){
   if(s.total===12)return;
@@ -162,6 +212,7 @@ window.createEvents=function(root,tools,api){
    return show(id);
   }
   if(op==='back'){
+   if(s.phase==='lesson')return show('hints');
    if(id==='interaction'&&['sitting','seated'].includes(s.phase)){phase('standing');s.motion='Stand';s.titleAt=-50;return}
    if(s.phase==='inspect'){phase('near');return}
    api.go('hud');return;
@@ -184,12 +235,19 @@ window.createEvents=function(root,tools,api){
    if(op==='primary'||dir){s.interrupted=null;speak((s.line+(dir||1)+lines.length)%lines.length)}
   }
   if(id==='echo'){
+   if(op==='journal'&&echoEntry())return window.openEchoJournal(echoEntry());
    if(use)collect();
    if(dir)emotion(s.emotion+dir);
    if(op==='extra'||op.startsWith('combo'))unlock(op==='combo1'?1:op==='combo2'?2:s.tier===1?2:1);
   }
   if(id==='discovery'&&(use||op==='first'||op==='again'))greet(use?!s.first:op==='first');
   if(id==='hints'){
+   if(op==='teach')return lesson(0);
+   if(op==='end-lesson')return show('hints');
+   if(s.phase==='lesson'){
+    if(dir||use)lesson((s.lesson+(dir||1)+lessons.length)%lessons.length);
+    return;
+   }
    if(s.phase==='inspect'){if(dir||use)s.art=(s.art+(dir||1)+4)%4;return}
    if(op==='pulse'||op==='extra'){s.pulse=s.time;s.hintAt=-50;s.revealed=s.time+2.7;controls()}
    if(use){
@@ -209,8 +267,9 @@ window.createEvents=function(root,tools,api){
    phase:'',phaseAt:0,x:-.73,z:far?5.15:id==='pockets'?4.1:1.88,yaw:2.79,motion:'Idle',close:0,away:false,dest:null,
    titleAt:-50,spoken:-50,end:-50,echoAt:-50,comboAt:-50,hintAt:0,collect:-50,emotion:0,counts,tier:0,
    pulse:-50,revealed:-50,art:3,base:24,taken:[],gain:0,gainAt:-50,total:0,auto:false};
+  delete root.dataset.lesson;
   root.dataset.scene=id;root.classList.toggle('ev-night',night);root.classList.toggle('ev-reduced',s.reduce);
-  health.levels(...(night?[66,42,38]:[96,12,56]),true);
+  health.levels(...(night?[66,42,38]:[96,0,56]),true);
   api.before(scenes[id][1]);
   for(const node of [speech,notice,echo,combo,orbs,hint]){
    node.style.opacity=0;node.textContent='';node.hidden=true;
@@ -220,12 +279,11 @@ window.createEvents=function(root,tools,api){
   if(!orbs.hidden){orbs.innerHTML='<img src="ColleactableOrb.webp" alt="Lucid Orbs"><b>'+s.base+'</b>';orbs.style.opacity=1}
   phase(far?'far':id==='interaction'?'near':'idle');
   if(id==='discovery')greet(!visited);
-  if(id==='echo'&&counts[0])showEcho();
   if(id==='speech'&&ready)speak(0);
   toolbar();
  }
  function walk(dt){
-  if(!['interaction','hints','pockets'].includes(id)||s.phase==='inspect')return;
+  if(!['interaction','hints','pockets'].includes(id)||['inspect','lesson'].includes(s.phase))return;
   const since=s.time-s.phaseAt;
   if(id==='interaction'){
    if(s.phase==='sitting'){
@@ -300,8 +358,12 @@ window.createEvents=function(root,tools,api){
    speech.classList.toggle('edge',off);
    display(speech,Math.min((t-s.spoken)/.22,(s.end-t)/.46));
   }
-  if(id==='echo'){pop(echo,t-s.echoAt,3.5);pop(combo,t-s.comboAt,4)}
-  if(id==='hints'){
+  if(id==='echo'){
+   pop(echo,t-s.echoAt,4.1);pop(combo,t-s.comboAt,4);
+   display(speech,fade(t-s.spoken,.24,3.75));
+  }
+  if(s.phase==='lesson')display(hint,1);
+  else if(id==='hints'){
    const near=s.phase==='near',scan=s.revealed>t;
    if(s.phase!=='inspect')display(hint,near?clamp((t-s.phaseAt)/.2):scan?fade(t-s.pulse,.22,2.2,.28):fade(t-s.hintAt,.3,2.5));
    if(scan&&!near&&s.phase!=='inspect'){
@@ -327,7 +389,14 @@ window.createEvents=function(root,tools,api){
  function enter(){
   active=true;wasDay=hud.classList.contains('day');hud.classList.remove('day');hud.hidden=false;hud.inert=true;
   stage.classList.add('in-events');health=api.hud();tools.hidden=false;
-  root.dataset.ready='false';show(id);
+  root.dataset.ready='false';
+  if(resuming&&s){
+   health.levels(...(s.night?[66,42,38]:[96,0,56]),true);
+   api.before(scenes[id][1]);if(s.phase==='lesson')lesson(s.lesson);else controls();
+   if(id==='speech'&&s.time<s.end)speak(s.line,s.time-s.spoken);
+   if(id==='echo'&&s.emotion===1&&s.time-s.spoken<4)voice=play('joy-first',.95,s.time-s.spoken);
+  }else show(id);
+  resuming=false;
   if(!world){
    spinner.hidden=false;
    loading??=api.loadScript(folder+'world.js?v=1').then(()=>window.createEventWorld(canvas));
@@ -355,6 +424,9 @@ window.createEvents=function(root,tools,api){
    arrowleft:'left',arrowright:'right',arrowup:'in',arrowdown:'out'})[e.key.toLowerCase()];
  }
  function key(e){
+  if(!e.repeat&&lessonKey(window.LunorisKeys.fromCode(e.code),false))return true;
+  if(id==='hints'&&e.code==='KeyT'){if(!e.repeat)lesson(s.phase==='lesson'?-1:0);return true}
+  if(e.code==='KeyJ'&&echoEntry()){if(!e.repeat)command('journal');return true}
   const op=operation(e);
   if(op==='in'||op==='out'){held.add(op);return true}
   if(!op&&/^[1-6]$/.test(e.key)){if(!e.repeat)show(ids[+e.key-1]);return true}
@@ -364,12 +436,15 @@ window.createEvents=function(root,tools,api){
  window.addEventListener('keyup',e=>{if(active)held.delete(operation(e))});
  window.addEventListener('blur',()=>{held.clear();stick=0});
  function pad(i){
-  const op=id==='hints'&&i===api.binding(true,'Retro Pulse')?'pulse':i===api.binding(true,'Interact')?'interact':
-   ({0:'primary',1:'back',2:'extra',4:'prev',5:'next',14:'left',15:'right',9:'reset'})[i];
+  if(lessonKey(i,true))return true;
+  if(id==='hints'&&i===10){lesson(s.phase==='lesson'?-1:0);return true}
+  const op=id==='hints'&&s.phase!=='lesson'&&i===api.binding(true,'Retro Pulse')?'pulse':i===api.binding(true,'Interact')?'interact':
+   ({0:'primary',1:'back',2:'extra',4:'prev',5:'next',14:'left',15:'right'})[i];
   if(!op)return false;command(op);return true;
  }
  function analog(p){
   const axis=p?.axes[1]||0;stick=Math.abs(axis)>.24?-axis:0;
+  if(s.phase==='lesson'&&!s.lesson&&Math.hypot(p?.axes[0]||0,axis)>.54)lesson(1);
  }
  tools.onclick=root.onclick=e=>{
   const b=e.target.closest('button');if(!b||!active)return;
@@ -384,5 +459,5 @@ window.createEvents=function(root,tools,api){
  }
  for(const modal of document.querySelectorAll('dialog'))new MutationObserver(syncAudio).observe(modal,{attributes:true,attributeFilter:['open']});
  document.addEventListener('visibilitychange',syncAudio);
- return {enter,leave,key,pad,analog,device:controls};
+ return {enter,leave,key,pad,analog,device:controls,echoEntry,resume(){resuming=true}};
 };

@@ -1,3 +1,17 @@
+// The same timing cue is used by the first-encounter tutorial and repeatable Practice.
+window.LunorisDodgePrompt={
+ html(glyph){
+  return `<button type="button" class="mm-dodge" data-mm="dodge" data-op="dodge">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="mm-base" cx="50" cy="50" r="43"/>
+    <circle class="mm-window" cx="50" cy="50" r="43" pathLength="100" stroke-dasharray="19 81" stroke-dashoffset="-75"/>
+    <circle class="mm-hand" cx="50" cy="7" r="5"/></svg>${glyph}<span>Dodge</span></button>`;
+ },
+ within:p=>p>=.75&&p<=.94,
+ paint(node,p){
+  node.querySelector('.mm-hand').style.transform='rotate('+(p*360)+'deg)';
+  node.classList.toggle('in-time',this.within(p));
+ }
+};
 // Separate views share the presentation controls, never a progression state.
 window.createShowcases=function(tools,api){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -97,7 +111,27 @@ window.createShowcases=function(tools,api){
   return {root,$,display,actions,controls,bindView(v){view=v;return methods}};
  }
 
- // Dialogue is a five-line sample from Matcha_Seller_Greeting.
+ function cupPreview(root){
+  const canvas=document.createElement('canvas');
+  canvas.className='mm-gl';canvas.hidden=true;
+  canvas.setAttribute('aria-hidden','true');
+  root.insertBefore(canvas,root.querySelector('.mm-ui'));
+  let current,loading,on=false,compact=false;
+  const sync=()=>current?.show(on&&!root.hidden,compact,still());
+  return {
+   show(visible,mini=false){
+    on=visible;compact=mini;
+    if(!on||loading||!window.WebGL2RenderingContext)return sync();
+    loading=api.loadScript('play/match/scene.js?v=6').then(()=>{
+     current=window.makeMatchScene(canvas);root.classList.add('has-cup');sync();
+    }).catch(()=>{loading=null;root.classList.add('simple')});
+   },
+   point:(yaw,tilt)=>current?.point(yaw,tilt)
+  };
+ }
+
+ // The five greeting lines come from Matcha_Seller_Greeting. The vendor's VO
+ // takes 022, 023 and 027 supply the alternating parting lines.
  function dialogue(){
   const {root,display,actions,controls,bindView}=makeFrame('dialogue');
   const lines=[
@@ -107,10 +141,14 @@ window.createShowcases=function(tools,api){
    ['Lunora',"And what would that cost me?",'over','talk4'],
    ['Merchant',"Just give me a good review on the Nightmare Realm forums and we'll call it even.",'talkclean','talk6']
   ];
-  let line=0,auto=false,elapsed=0,raf=0,then=0;
+  const cup=cupPreview(root);
+  const goodbye=['Tell Centric I say hi!','Take care, Lunora. This world is a nightmare without you. Ha!','Tell them the Matchi Matchi man sent you!'];
+  let line=0,auto=false,elapsed=0,raf=0,then=0,shop='',farewell=-1,rotation=0;
   const done=()=>line===lines.length;
   function hints(){
-   actions(done()?replay():button('skip',prompt('R',2),'Skip')+next(line===4?'Finish':'Next'));
+   if(shop==='goods')return actions(button('prev',prompt('Esc',1),'Leave')+next('Take'));
+   if(shop==='bye')return actions(next('Close'));
+   actions(done()?replay():button('skip',prompt('R',2),'Skip')+next(line===4?'View goods':'Next'));
   }
   function stop(){auto=false;cancelAnimationFrame(raf)}
   function showPlay(){
@@ -119,6 +157,21 @@ window.createShowcases=function(tools,api){
    b.setAttribute('aria-pressed',String(auto));
   }
   function render(){
+   tools.querySelector('[data-mm=goods]').setAttribute('aria-pressed',String(shop==='goods'));
+   tools.querySelector('[data-mm=auto]').disabled=!!shop;
+   cup.show(shop==='goods');
+   if(shop){
+    const goods=shop==='goods',text=goodbye[farewell];
+    display(shop,goods?'side':'merchant3','mm-talk6',goods?
+     `<div class="mm-cup" aria-hidden="true"><i></i><i></i><i></i><span>✦</span></div>
+     <div class="mm-gift"><span class="mm-label">Merchant · First visit</span><h2>Matchi Matchi</h2>${ornament}
+     <p>Sharpen your reflexes.<br>Unlock Lucid Rush.</p>
+     <strong>First cup on the house</strong></div>`:
+     `<button class="mm-dialogue" data-mm="next" data-speaker="Merchant">${window.lunorisDialogueLine('Merchant',text)}</button>`,
+     goods?'Matchi Matchi. First cup on the house.':text);
+    tools.querySelectorAll('.mm-lines button').forEach(b=>b.setAttribute('aria-pressed','false'));
+    showPlay();hints();return;
+   }
    const [speaker,text,angle,cap]=lines[Math.min(line,4)];
    const shot=root.dataset.look==='Ink'?['talkclean','over','two','over','talkclean'][Math.min(line,4)]:angle;
    const subtitle=window.lunorisDialogueLine(speaker,text.replace('Matchi Matchi','<strong>Matchi Matchi</strong>'));
@@ -127,16 +180,23 @@ window.createShowcases=function(tools,api){
    tools.querySelectorAll('.mm-lines button').forEach((b,i)=>b.setAttribute('aria-pressed',String(line===i)));
    showPlay();hints();updateUrl({line:line&&!done()?line+1:''});
   }
-  function go(i){line=Math.max(0,Math.min(lines.length,i));elapsed=0;then=performance.now();render()}
+  function go(i){shop='';line=Math.max(0,Math.min(lines.length,i));elapsed=0;then=performance.now();render()}
+  function goods(){stop();shop='goods';rotation=0;render()}
   function tick(t){
    if(!auto||root.hidden)return;
    if(!document.hidden&&!inDialog())elapsed+=Math.max(0,t-then);
    then=t;
-   if(elapsed>Math.max(3400,lines[line][1].length*54+1200))go(line+1);
+   if(elapsed>Math.max(3400,lines[line][1].length*54+1200))line===4?goods():go(line+1);
    if(auto)raf=requestAnimationFrame(tick);
   }
   document.addEventListener('visibilitychange',()=>{then=performance.now()});
   function trigger(op){
+   if(op==='goods'||!shop&&line===4&&op==='next')return goods();
+   if(shop&&['next','prev','skip'].includes(op)){
+    if(shop==='bye')return go(lines.length);
+    farewell=(farewell+1+Math.floor(Math.random()*(goodbye.length-1)))%goodbye.length;
+    shop='bye';render();return;
+   }
    if(op==='auto'){
     if(auto)stop();
     else {
@@ -153,31 +213,26 @@ window.createShowcases=function(tools,api){
    if(op.startsWith('line'))go(+op.slice(4));
   }
   return bindView({setup(){
-    line=Math.max(0,Math.min(4,Math.trunc(+params().get('line')-1)||0));elapsed=0;
-    controls(`<div class="mm-lines" role="group" aria-label="Dialogue lines">${lines.map(([s],i)=>`<button data-mm="line${i}" aria-label="Line ${i+1}, ${s}">${i+1}</button>`).join('')}</div><button data-mm="auto"></button>`);
-   },render,hints,stop,trigger,input(v,pad){
-    const op=pad?({0:'next',1:'prev',2:'skip',9:'auto',14:'prev',15:'next'})[v]:
+    line=Math.max(0,Math.min(4,Math.trunc(+params().get('line')-1)||0));elapsed=0;shop='';
+    controls(`<div class="mm-lines" role="group" aria-label="Dialogue lines">${lines.map(([s],i)=>`<button data-mm="line${i}" aria-label="Line ${i+1}, ${s}">${i+1}</button>`).join('')}</div><button data-mm="goods">Shop</button><button data-mm="auto"></button>`);
+   },render,hints,stop(){stop();cup.show(false)},trigger,input(v,pad){
+    if(shop==='goods'&&(pad?[14,15]:['ArrowLeft','ArrowRight']).includes(v)){
+     rotation+=(v===14||v==='ArrowLeft')?-.26:.26;cup.point(rotation,0);return true;
+    }
+    if(!pad&&v==='Space'&&shop){trigger('next');return true}
+    const op=pad?({0:'next',1:'prev',2:'skip',10:'auto',14:'prev',15:'next'})[v]:
      ({ArrowLeft:'prev',Escape:'prev',ArrowRight:'next',Enter:'next',Space:'auto',R:'skip'})[v];
-    if(op)trigger(op);return !!op;
-   }});
+    if(op&&!(op==='auto'&&shop))trigger(op);return !!op;
+   },stick(x,y){if(shop==='goods'&&Math.abs(x)+Math.abs(y)>.15){rotation+=x*.018;cup.point(rotation,y)}}});
  }
 
  function reward(){
   const {root,$,display,actions,controls,bindView}=makeFrame('item-collect');
-  const canvas=document.createElement('canvas');
-  canvas.className='mm-gl';canvas.setAttribute('aria-hidden','true');
-  root.insertBefore(canvas,$('.mm-ui'));
-  let current,loading,yaw=0,taken=false;
+  const current=cupPreview(root);
+  let yaw=0,taken=false;
   const stamp=`<svg viewBox="0 0 62 44" class="mm-bloom" aria-hidden="true"><path d="M31 38C15 26 26 9 31 4c5 5 16 22 0 34M27 39C10 38 6 23 5 16c6 0 21 5 22 23M35 39c17-1 21-16 22-23-6 0-21 5-22 23" fill="currentColor"/><path d="M23 41C12 42 5 39 1 32M39 41c11 1 18-2 22-9" stroke="currentColor" fill="none" stroke-width="2"/></svg>`;
   function show(){
    current?.show(!root.hidden&&!taken,root.dataset.look==='Cinema',still());
-  }
-  function prepare(){
-   if(loading||!window.WebGL2RenderingContext)return;
-   loading=api.loadScript('play/match/scene.js?v=6').then(()=>{
-    current=window.makeMatchScene(canvas);
-    root.classList.add('has-cup');show();
-   }).catch(()=>root.classList.add('simple'));
   }
   function hints(){
    actions(taken?replay():button('rotate',prompt(['ArrowLeft','ArrowRight'],'RS'),'Rotate')+next('Take'));
@@ -214,7 +269,7 @@ window.createShowcases=function(tools,api){
     current?.show(false);render();
    }
   }
-  return bindView({setup(){controls('');taken=false;yaw=0;prepare()},render,hints,trigger,stop(){drag=null;current?.show(false)},
+  return bindView({setup(){controls('');taken=false;yaw=0},render,hints,trigger,stop(){drag=null;current.show(false)},
    input(v,pad){
     const op=pad?({0:'next',1:'reset',2:'reset',14:'left',15:'rotate'})[v]:
      ({ArrowLeft:'left',ArrowRight:'rotate',Enter:'next',Space:'next',R:'reset',Escape:'reset'})[v];
@@ -229,20 +284,19 @@ window.createShowcases=function(tools,api){
   const timed=()=>mode==='keys'||mode==='dodge';
   function hints(){
    actions(mode==='ready'?next('Practice'):mode==='won'?next('Retry'):
-    timed()?button('abort',prompt('Esc',9),'Cancel'):
+    timed()?button('abort',prompt('Esc',10),'Cancel'):
     button('abort',prompt('Esc',1),'Back')+next(mode==='lost'?'Try again':'Next strike'));
    if(timed())drawChallenge();
   }
   function drawChallenge(){
-   if(mode==='dodge')$('.mm-ui').innerHTML=`<button class="mm-dodge" data-mm="dodge"><svg viewBox="0 0 100 100"><circle class="mm-base" cx="50" cy="50" r="44"/><circle class="mm-window" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="19 81" stroke-dashoffset="-75"/><circle class="mm-hand" cx="50" cy="6" r="3.9"/></svg>${icon('Dodge')}<span>Dodge</span></button>`;
+   if(mode==='dodge')$('.mm-ui').innerHTML=window.LunorisDodgePrompt.html(icon('Dodge'));
    else $('.mm-ui').innerHTML=`<div class="mm-sequence">${sequence.map((n,i)=>button('hit'+n,icon(keys[n],'Lucid Rush'),'',i<hit?'struck':i===hit?'target':'')).join('')}</div><div class="mm-timer"><i></i></div>`;
    paintClock();
   }
   function paintClock(){
    const p=Math.min(1,elapsed/windowMs);
    if(mode==='dodge'){
-    $('.mm-hand').style.transform='rotate('+(p*360)+'deg)';
-    $('.mm-dodge').classList.toggle('in-time',p>=.75&&p<=.94);
+    window.LunorisDodgePrompt.paint($('.mm-dodge'),p);
    }else if(mode==='keys')$('.mm-timer i').style.transform='scaleX('+(1-p)+')';
   }
   function render(){
@@ -333,7 +387,8 @@ window.createShowcases=function(tools,api){
     mode='ready';level=0;slow=params().get('pace')==='slow';
    },render,hints,trigger,stop,input(v,pad){
     const is=(k,i)=>pad?v===i:v===k;
-    if(is('Escape',9)){trigger('abort');return true}
+    if(pad&&v===9)return false;
+    if(is('Escape',10)&&!boundDuringTrial(v,pad)){trigger('abort');return true}
     if(timed()){playInput(v,pad);return true}
     if(is('S',3))trigger('slow');
     else if(is('Enter',0)||is('Space',0))trigger('next');

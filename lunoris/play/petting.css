@@ -58,8 +58,13 @@
 .pt-row{display:flex;align-items:center;gap:1.06cqw;height:4.7cqw;font:400 1.57cqw/1.2 var(--ui-font);white-space:nowrap;color:#f1ddbc}
 .pt-row b{margin-left:auto;font:400 2.45cqw/1 var(--ui-font);color:#fff8e9;white-space:nowrap}
 .pt-row svg{width:2.56cqw}
-.pt-row:last-child,.pt-row:last-child svg{color:#bfbbbe}
-.pt-row:last-child{opacity:.76}
+.pt-row.pt-locked,.pt-row.pt-locked svg{color:#c3becb}
+.pt-row.pt-locked{opacity:.82}
+.pt-card .pt-detail{font:400 1.77cqw/1.26 var(--ui-font);color:var(--pearl);text-wrap:balance;margin-left:3.62cqw}
+.pt-trait{display:flex;align-items:center;justify-content:flex-end;gap:1cqw;font:400 2.71cqw/1.2 var(--ui-font);color:var(--gold);margin-bottom:.67cqw}
+.pt-trait svg{width:3.4cqw}
+.pt-pet .pt-detail{margin:0 0 0 auto;max-width:28cqw}
+.pt-pet .pt-branch{transform:scaleX(-1)}
 .pt-card.pt-pet{width:33%;right:5.6%;text-align:right}
 .pt-pet strong{font-size:5.6cqw}
 .pt-pet p{margin:1cqw 0;font:400 1.68cqw/1.25 var(--ui-font);color:var(--gold)}

@@ -93,5 +93,15 @@
 #story .st-sleep{display:grid;place-items:center;min-width:4cqw;min-height:4cqw;line-height:1}
 .st-sleep .lk{font-size:3.26cqw}
 .st-dream{background:#0b0615 url(story/dream.webp) center/cover}
+/* DreamHub.unity, Frame Interaction. Light the photograph without a floating waypoint. */
+.st-memory{position:absolute;left:44%;top:54.6%;width:5.5%;height:7.7%;opacity:0;border-radius:4%;background:#ffe5a333;box-shadow:inset 0 0 .45cqw #fff9bb,0 0 .24cqw .04cqw #ffebaa,0 0 1.8cqw .5cqw #ffcc6877}
+.st-dream.scanned .st-memory{opacity:1}
+#story:not(.st-still) .st-memory{transition:opacity .55s}
+#story:not(.st-still) .st-dream.scanned:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 47% 60%,transparent 23%,#ffd48625 31%,transparent 34%) center/100% 100% no-repeat;animation:st-scan .84s ease-out forwards}
+@keyframes st-scan{from{transform:scale(.34)}to{transform:scale(2.5);opacity:0}}
 #story .st-busy{display:grid;place-content:center;background:#080618;z-index:2}
 #story.st-still *{animation:none!important;transition:none!important}
+#story .st-ending{display:grid;place-content:center;justify-items:center;gap:1.55cqw;background:radial-gradient(ellipse at 50% 40%,#251832aa,#070419ec 82%),url(story/nebula.webp) center/cover}
+.st-ending img{width:53cqw;filter:drop-shadow(0 0 1.65cqw #ddd0fd66);animation:st-end-in 2s both}
+#story .st-ending h2{margin:0;color:#ffdfae;font:400 2.45cqw var(--ui-font);text-transform:uppercase;letter-spacing:.62cqw;animation:st-end-in 2.4s .36s both}
+@keyframes st-end-in{from{opacity:0;filter:blur(.75cqw);transform:scale(.94)}}

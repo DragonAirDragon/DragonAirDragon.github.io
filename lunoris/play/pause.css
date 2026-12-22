@@ -15,12 +15,20 @@
 @keyframes pv-rise{from{opacity:0;transform:translateY(.6cqw)}}
 .pv-mark,.pv-list{position:absolute;left:8%;width:24%}
 .pv-mark{top:12%;text-align:left;color:#ecd5ab}
-.pv-mark img{display:block;width:100%;margin-bottom:.65cqw;filter:drop-shadow(0 0 .6cqw #e3c9f642)}
+.pv-mark>img,.pv-shards{display:block;width:100%;margin-bottom:.65cqw;filter:drop-shadow(0 0 .6cqw #e3c9f642)}
+.pv-shards{aspect-ratio:3864/658;position:relative}
+.pv-shards img{position:absolute;animation:pv-float-piece ease-in-out infinite alternate}
+#pause:not(.pv-nightmare) .pv-shards,#pause.pv-nightmare .pv-mark>img{display:none}
+@keyframes pv-float-piece{from{transform:translate(calc(-1 * var(--dx)),calc(-1 * var(--dy))) rotate(-.54deg)}to{transform:translate(var(--dx),var(--dy)) rotate(.54deg)}}
+@media(prefers-reduced-motion:reduce){.pv-shards img{animation:none}}
+.reduceMotion .pv-shards img{animation:none}
+#pause .pv-keys{left:auto;right:5.7%;gap:2.6cqw}
+#pause .pv-keys button:hover{color:#ffe19e}
 .pv-mark span{font:400 1.52cqw var(--ui-font);letter-spacing:.13em}
 .pv-list{display:grid;top:31%}
 :is(#pause,#exploration) .pv-list button,#pause .pv-confirm button{font:400 2.16cqw/4.55cqw var(--ui-font);letter-spacing:.16cqw;text-transform:uppercase;white-space:nowrap;transform-origin:left center;color:#e2dce4;transition:color .25s,transform .28s,text-shadow .3s;outline:none}
 :is(#pause,#exploration) .pv-list button{width:100%;position:relative}
-#pause .pv-list button:nth-child(5){margin-top:1.55cqw}
+#pause .pv-list button:nth-child(4){margin-top:1.55cqw}
 :is(#pause,#exploration) .pv-list button[aria-pressed=true],#pause .pv-confirm button[aria-pressed=true]{color:#fffce6;transform:scale(1.17);text-shadow:0 0 1.7cqw #e3a9ff,0 0 .45cqw #ffe3b86e}
 .pv-progress{position:absolute;text-align:center}
 /* Keep the title level with Resume and the counters clear of Centric, with or without the moon. */

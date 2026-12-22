@@ -8,12 +8,16 @@ window.createCombat=function(root,tools,api){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const rim=`<svg viewBox="0 0 100 100" class="cb-ring" aria-hidden="true">
   <circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="1" class="cb-fill"/></svg>`;
- const lock='<svg class="cb-lock" viewBox="0 0 16 10" aria-hidden="true"><path d="M1 1H15L8 9Z"/></svg>';
+ const lock=`<svg class="cb-lock" viewBox="0 0 36 56" aria-label="Locked target" role="img">
+   <path d="M18 1l4 5-4 5-4-5zM14 15h8v6h-8zM14 25h8v6l10-4-14 25L4 27l10 4Z"/>
+   <path class="cb-tip" d="M18 34l9-3-9 16-9-16z"/></svg>`;
  const meter=label=>`<div role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" class="cb-meter"><i></i><b></b></div>`;
- const bars=Array.from({length:2},(_,i)=>`<div class="cb-mob" hidden>${lock}${meter('Stalker '+(i+1))}</div>`).join('');
+ const bars=Array.from({length:2},(_,i)=>`<div class="cb-mob" hidden>${meter('Stalker '+(i+1))}</div>`).join('');
  root.innerHTML=`<canvas class="cb-world" aria-label="Lunora in the clearing"></canvas><div class="cb-tint"></div>
  <div class="cb-boss" hidden><div>Fractured FearClaw</div>${meter('Fractured FearClaw')}</div>
- ${bars}
+ ${bars}<div class="cb-marker" hidden>${lock}</div>
+ <div class="cb-stun" hidden>${meter('Mimic stun')}<span></span></div>
+ <div class="cb-lesson"></div>
  <div class="cb-aim">
   <svg viewBox="-35 -35 70 70" fill="none" stroke="currentColor" aria-hidden="true">
    <circle r="2.7" fill="currentColor" stroke="none"/>
@@ -49,6 +53,7 @@ window.createCombat=function(root,tools,api){
  <div class="cb-input keyline"></div>`;
  tools.innerHTML=`<div role="group" aria-label="Combat screens">${Object.entries(scenes).map(([id,[label]])=>'<button data-scene="'+id+'">'+label+'</button>').join('')}</div>
  <div role="group" aria-label="Encounter controls">
+  <button data-do="lesson" title="T / L3">First dodge</button><button data-do="stun" title="T / L3">Mimic stun</button>
   <button data-do="hurt">Take a hit</button><button data-do="rush">Lucid Rush</button><button data-do="reset">Restart</button>
  </div>`;
  const mobs=[...root.querySelectorAll('.cb-mob')],choices=[...root.querySelectorAll('.cb-choice')];
@@ -56,14 +61,16 @@ window.createCombat=function(root,tools,api){
  const search=new URLSearchParams(location.search);
  let scenario=Object.hasOwn(scenes,search.get('scene'))?search.get('scene'):'fight';
  let s,active=false,hp,rush,arena,pending,frame,stamp=0,holder=null,lastStick=0;
- let snapshot,markerPositions=[],sceneClock=0;
+ let snapshot,markerPositions=[],sceneClock=0,resuming=false;
+ const marker=$('.cb-marker'),stun=$('.cb-stun'),lesson=$('.cb-lesson'),cue=window.LunorisDodgePrompt;
+ const lessonSeconds=2.8;
  const clamp=(n,max=100)=>Math.min(max,Math.max(0,n));
  const quiet=()=>reduced.matches||stage.classList.contains('reduceFlashes');
  const binding=(action,key,button)=>[api.binding(false,action)??key,api.binding(true,action)??button];
  const modes=Object.keys(scenes);
  function makeState(weapon=0){
   return {weapon,pick:weapon,mode:'fight',field:'fight',ammo:8,reserve:884,power:100,reload:0,charging:0,
-   target:0,locked:false,aiming:false,delay:0,grace:0,enemyTimer:0,life:81,stress:53,charge:2,
+   target:0,locked:false,aiming:false,delay:0,grace:0,enemyTimer:0,life:81,stress:53,charge:2,lesson:0,stun:0,
    hp:[100,100],fall:[0,0],level:2,progress:72,combo:0,escape:'ready',presses:0,time:0,result:'',rhythm:null};
  }
  function meterValue(node,n){
@@ -84,7 +91,7 @@ window.createCombat=function(root,tools,api){
   $('.cb-ammo').hidden=blade;
   $('.cb-power').hidden=!blade;
   $('.cb-power').setAttribute('aria-valuenow',s.power);
-  $('.cb-power').style.setProperty('--power',s.power+'%');
+  $('.cb-sword').style.setProperty('--fragments',s.power+'%');
   $('.cb-ammo').innerHTML=`<b>${s.ammo}</b><span>/</span>${s.reserve}`;
   choose(s.pick);
  }
@@ -98,6 +105,7 @@ window.createCombat=function(root,tools,api){
  }
  function inputList(){
   const {mode,weapon:w}=s;
+  if(s.lesson)return [['dodge','Dodge',...binding('Dodge','Q',1)],['cancel','Cancel','Esc',10]];
   if(s.rhythm)return [['cancel','Cancel','Esc',1]];
   if(mode==='wheel')return [['left','Stillness','ArrowLeft',14],['right','Breaker Sword','ArrowRight',15],['confirm','Equip','Enter',0],['cancel','Back','Esc',1]];
   if(s.result||mode==='xp'||mode==='escape'&&['success','failed'].includes(s.escape))return [
@@ -114,8 +122,9 @@ window.createCombat=function(root,tools,api){
  }
  function hints(){
   drawRhythm();
+  lesson.innerHTML=s.lesson?cue.html(api.prompt(...binding('Dodge','Q',1))):'';
   const tag=([id,text,key,pad])=>`<button data-op="${id}"${id==='special'&&(s.weapon?s.power<100:s.reload||s.ammo===8||!s.reserve)?' disabled':''}>${api.prompt(key,pad)} ${text}</button>`;
-  const prompts=inputList().filter(([id])=>!['left','right','press'].includes(id)
+  const prompts=inputList().filter(([id])=>!(s.lesson&&id==='dodge')&&!['left','right','press'].includes(id)
    &&(id!=='special'||s.weapon||s.ammo<8&&s.reserve));
   const selectHint=s.mode==='wheel'?`<button data-op="swap">${api.prompt(['ArrowLeft','ArrowRight'],'RS')} Choose</button>`:'';
   bar.innerHTML=selectHint+prompts.map(tag).join('');
@@ -127,14 +136,25 @@ window.createCombat=function(root,tools,api){
   $('.cb-wheel').hidden=!wheel;$('.cb-grab').hidden=!grab||escape==='success'||escape==='failed';
   $('.cb-boss').hidden=wheel||field!=='boss'||end;
   $('.cb-kit').hidden=wheel||grab||m==='xp'||end;
-  $('.cb-aim').hidden=wheel||grab||m==='xp'||end||!!s.rhythm||weapon===1&&!s.locked;
+  $('.cb-aim').hidden=wheel||grab||m==='xp'||end||!!s.rhythm||!!s.lesson||weapon===1&&!s.locked;
+  marker.hidden=!s.locked||wheel||grab||m==='xp'||end;
+  stun.hidden=!s.stun||wheel||end;
+  if(!stun.hidden){
+   meterValue(stun.querySelector('.cb-meter'),s.stun);
+   stun.querySelector('span').textContent=s.stun===100?'Stunned':'Mimic';
+  }
   $('.cb-outcome').hidden=!end&&escape!=='success'&&escape!=='failed';
   $('.cb-outcome').textContent=s.result||(escape==='success'?'Escaped':escape==='failed'?'Caught':'');
   if(grab)$('.cb-grab > span').textContent=api.toggleHold()?'Tap to break free':'Tap or hold to break free';
   hud.hidden=wheel||grab;
   hud.classList.toggle('cb-vs',field==='boss');
   tools.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===m));
-  tools.querySelectorAll('[data-do]').forEach(b=>b.disabled=b.dataset.do!=='reset'&&(wheel||grab||end||m==='xp'||!!s.rhythm));
+  tools.querySelectorAll('[data-do]').forEach(b=>{
+   const op=b.dataset.do;
+   b.hidden=op==='lesson'&&m!=='fight'||op==='stun'&&m!=='enemy';
+   b.disabled=op!=='reset'&&(wheel||grab||end||m==='xp'||!!s.rhythm||!!s.lesson);
+   if(op==='stun')b.setAttribute('aria-pressed',String(!!s.stun));
+  });
   api.before(m==='fight'&&weapon?'A128':m==='fight'&&!s.aiming?'A129':scenes[m][1]);
   hp.levels(s.life,s.stress,86);
   rush.charge(s.charge);
@@ -318,6 +338,14 @@ window.createCombat=function(root,tools,api){
  function command(id){
   if(!active)return;
   if(id==='reset')return restart(s.mode);
+  if(s.lesson){
+   if(!['cancel','dodge'].includes(id))return;
+   const passed=id==='dodge'&&cue.within(1-s.lesson/lessonSeconds);
+   s.lesson=0;
+   if(passed)return command('rush');
+   if(id==='dodge')arena?.event('dodge');
+   return refresh();
+  }
   if(s.rhythm){if(id==='cancel')finishRush(null);return}
   if(id==='fight')return restart('fight');
   if(s.mode==='wheel'){
@@ -329,6 +357,16 @@ window.createCombat=function(root,tools,api){
   if(s.mode==='escape'&&id==='press')return escape();
   if(id==='wheel')return openWheel();
   if(s.result||s.mode==='escape'||s.mode==='xp')return;
+  if(id==='draw'){openWheel();choose(1-s.weapon);return closeWheel(true)}
+  if(id==='lesson'&&s.mode==='fight'){
+   s.lesson=lessonSeconds;s.enemyTimer=0;s.charge=0;s.aiming=false;
+   return refresh();
+  }
+  // Preview only: swap the bar above the selected target without simulating enemy AI.
+  if(id==='stun'&&s.mode==='enemy'){
+   s.stun=s.stun===0?62:s.stun===62?100:0;
+   return refresh();
+  }
   if(id==='hurt')return hurt();
   if(id==='attack')return strike();
   if(id==='special')return s.weapon?strike(true):reload();
@@ -361,6 +399,13 @@ window.createCombat=function(root,tools,api){
    if(holder.id==='press'&&s.escape==='active'&&holder.t>.32+holder.step*.22){holder.step++;escape()}
   }
   if(s.mode==='wheel')return;
+  if(s.lesson){
+   if(!root.dataset.ready)return;
+   s.lesson=Math.max(0,s.lesson-dt);
+   if(!s.lesson)refresh();
+   else cue.paint(lesson.firstElementChild,1-s.lesson/lessonSeconds);
+   return;
+  }
   if(s.rhythm){
    s.rhythm.left-=dt;
    root.classList.remove('cb-danger');
@@ -402,9 +447,15 @@ window.createCombat=function(root,tools,api){
    (s.field==='boss'?[{head:[52,22],heart:[52,48]}]:[{head:[51,33],heart:[51,56]},{head:[74,39],heart:[74,54]}]);
   markerPositions=marks;
   if(s.mode==='wheel')return;
+  const head=marks[s.target]?.head;
+  if(head){
+   const boss=s.field==='boss';
+   if(!stun.hidden)place(stun,head);
+   if(!marker.hidden)place(marker,[head[0],Math.max(boss?30:10,head[1]-(boss?.3:2.1))]);
+  }
   for(let i=0;i<2;i++){
    const el=mobs[i],mark=marks[i];
-   el.hidden=!mark||!s.hp[i]||s.field==='boss'||s.mode==='escape'||s.mode==='xp'||i===1&&s.field!=='enemy';
+   el.hidden=!mark||!s.hp[i]||s.field==='boss'||s.mode==='escape'||s.mode==='xp'||i===1&&s.field!=='enemy'||!!s.stun&&s.target===i;
    if(!el.hidden)place(el,mark.head);
   }
   if(!$('.cb-aim').hidden)place($('.cb-aim'),marks[s.target]?.heart||[50,50]);
@@ -420,7 +471,11 @@ window.createCombat=function(root,tools,api){
   select(modes[(modes.indexOf(s.mode)+modes.length+direction)%modes.length]);
  }
  function findOp(key,pad){
-  return inputList().find(row=>row[pad?3:2]===key)?.[0];
+  const op=inputList().find(row=>row[pad?3:2]===key)?.[0];
+  if(op)return op;
+  if(key!=null&&key===api.binding(pad,'Draw or sheathe'))return 'draw';
+  if(s.mode==='fight'&&key===(pad?10:'T'))return 'lesson';
+  if(s.mode==='enemy'&&key===(pad?10:'T'))return 'stun';
  }
  function key(e){
   if(s.rhythm){
@@ -428,7 +483,8 @@ window.createCombat=function(root,tools,api){
    return true;
   }
   if(e.code==='Escape'){
-   if(s.mode==='wheel')closeWheel(false);
+   if(s.lesson)command('cancel');
+   else if(s.mode==='wheel')closeWheel(false);
    else if(s.mode!=='fight'||s.result)restart('fight');
    else return false;
    e.stopImmediatePropagation();return true;
@@ -445,9 +501,9 @@ window.createCombat=function(root,tools,api){
   return !!op;
  }
  function pad(i){
+  if(i===8||i===9)return false;
   if(s.rhythm)return rhythmInput(i,true);
-  if(i===12||i===13){advance(i===12?-1:1);return true}
-  if(s.mode==='enemy'&&!s.result&&(i===14||i===15)){target(i-14);return true}
+  if(i===13){advance(1);return true}
   const op=findOp(i,true);
   if(op){trigger(op,'pad'+i);return true}
   if(s.mode==='wheel'&&i===2){closeWheel(true);return true}
@@ -457,10 +513,10 @@ window.createCombat=function(root,tools,api){
   if(!active||s.rhythm)return;
   if(!p){lastStick=0;if(holder?.source.startsWith('pad'))holder=null;return}
   if(holder?.source.startsWith('pad')&&!p.buttons[+holder.source.slice(3)]?.pressed)release(holder.source);
-  const axis=[p.axes[2],p.axes[0]].find(v=>Math.abs(v)>.56)||0;
+  const axis=[p.axes[2],s.mode==='wheel'?p.axes[0]:0].find(v=>Math.abs(v)>.56)||0;
   if(axis&&Math.sign(axis)!==lastStick){
    if(s.mode==='wheel')choose(+(axis>0));
-   else if(s.mode==='enemy'&&!s.result)target(+(axis>0));
+   else if(s.mode==='enemy'&&s.locked&&!s.result)target(+(axis>0));
   }
   lastStick=Math.sign(axis);
  }
@@ -508,9 +564,14 @@ window.createCombat=function(root,tools,api){
   active=true;tools.hidden=false;hud.hidden=false;lastStick=0;
   stage.classList.add('in-combat');
   hud.inert=true;snapshot=hud.classList.contains('day');hud.classList.remove('day');
-  hp=api.hud();rush=api.rush();s=makeState(search.get('weapon')==='breaker'?1:0);
-  restart(scenario==='wheel'?'fight':scenario);
-  if(scenario==='wheel')openWheel();
+  hp=api.hud();rush=api.rush();
+  if(resuming&&s)refresh();
+  else{
+   s=makeState(search.get('weapon')==='breaker'?1:0);
+   restart(scenario==='wheel'?'fight':scenario);
+   if(scenario==='wheel')openWheel();
+  }
+  resuming=false;
   window.addEventListener('keyup',up);window.addEventListener('pointerup',up);
   window.addEventListener('pointercancel',blur);window.addEventListener('blur',blur);
   if(!window.WebGL2RenderingContext)root.dataset.ready='fallback';
@@ -528,5 +589,5 @@ window.createCombat=function(root,tools,api){
   hud.classList.remove('cb-vs');hud.inert=false;
   hud.classList.toggle('day',snapshot);hp.restore();rush.restore();
  }
- return {enter,leave,key,pad,analog,resetRewards,device:()=>{if(active)hints()}};
+ return {enter,leave,key,pad,analog,resetRewards,resume(){resuming=true},device:()=>{if(active)hints()}};
 };

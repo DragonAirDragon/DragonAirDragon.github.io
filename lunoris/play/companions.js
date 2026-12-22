@@ -187,7 +187,7 @@ window.createCompanions=function(tools,api){
   const all=[...friends,...echo];
   let actor='fareeda',near=true,state,was,choice=0,spoken=false,bumperAt=null;
   const isEcho=()=>echo.includes(actor);
-  const level=()=>isEcho()?actor==='hope'?3:4:0;
+  const level=()=>isEcho()?window.LunorisGrowthLimit(actor):0;
   function paint(){
    root.dataset.state=state;
    tools.innerHTML=selector('animal','animal',all,actor)+button('range',near?'In reach':'Out of reach',near)+again;
@@ -252,24 +252,31 @@ window.createCompanions=function(tools,api){
   return {enter:load,paint,do:act,input};
  }
  function feeding(root,ui){
-  let actor='hope',level=3,original=0,state,time=0,held=null,presence=0,after=0,near;
+  let actor='stillness',level=3,original=0,state,time=0,held=null,presence=0,after=0,near;
+  const limit=()=>window.LunorisGrowthLimit(actor);
+  const done=()=>level===limit();
+  function rangeInput(pad){
+   const activeButton=done()?api.binding(pad,'Pet','Animal Focus'):api.binding(pad,'Interact');
+   return pad?(activeButton===2?11:2):(activeButton==='R'?'F':'R');
+  }
+  const defaultMethod=()=>Number(window.lunorisSettings?.values?.LightFeedingToggle===false);
   const fraction=()=>Math.min(time/5,1);
   const hold=()=>original===1;
   function paint(){
    root.dataset.state=state;
    tools.innerHTML=selector('echo','Echo Creature',echo,actor)+
-    selector('growth','growth stage',stages.map((s,i)=>[i+1,s]),level)+
+    selector('growth','growth stage',stages.slice(0,limit()).map((s,i)=>[i+1,s]),level)+
     selector('method','interaction',[['tap','Tap · Unreal'],['hold','Hold · Unity']],hold()?'hold':'tap')+again;
-   const feeding=state==='feeding',done=level===4;
-   const text=feeding?'Feeding':done?'Pet':hold()?'Hold to feed':'Feed light';
-   const mark=done?binding('Pet','Animal Focus'):binding('Interact');
+   const feeding=state==='feeding',pet=done();
+   const text=feeding?(hold()?'Feeding':'Stop feeding'):pet?'Pet':hold()?'Hold to feed':'Feed light';
+   const mark=pet?binding('Pet','Animal Focus'):binding('Interact');
    ui.innerHTML=`<div class="cp-lightburst"></div>
     <button class="cp-target cp-feed" data-do="feed" ${!near?'disabled':''}>
-     <span>${text}</span><i>${mark}<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle pathLength="1" cx="32" cy="32" r="29"/></svg></i>
+     <span>${text}</span>${pet?'':'<small>Requires fruit</small>'}<i>${mark}<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle pathLength="1" cx="32" cy="32" r="29"/></svg></i>
     </button>
     <div class="keyline">${feeding?action('stop',glyph('Esc',1),'Cancel'):''}
-      ${action('range',glyph('R',2),near?'Step back':'Move closer')}</div>`;
-   if(hold()&&!done&&near){
+      ${action('range',glyph(rangeInput(false),rangeInput(true)),near?'Step back':'Move closer')}</div>`;
+   if(hold()&&!pet&&near){
     const target=ui.querySelector('.cp-feed');
     target.onpointerdown=e=>{
      if(e.button!==0)return;
@@ -291,18 +298,19 @@ window.createCompanions=function(tools,api){
    time=0;held=null;state='idle';paint();
   }
   function start(value){
+   if(state==='feeding'&&!hold()){stop();return}
    if(root.dataset.ready!=='true'||!near||state==='feeding')return;
-   if(level===4){api.pet(actor,level,'dream');return}
+   if(done()){api.pet(actor,level,'dream');return}
    time=0;after=0;held=hold()?value:null;state='feeding';ui.style.setProperty('--fed',0);paint();
   }
   function act(a,v){
-   if(a==='feed'){if(!hold()||level===4)start('click');return}
+   if(a==='feed'){if(!hold()||done())start('click');return}
    if(a==='range'){stop();near=!near;paint();return}
    if(a==='stop'){stop();return}
-   if(a==='echo')actor=v;
+   if(a==='echo'){actor=v;level=Math.min(level,limit())}
    if(a==='growth')level=Number(v);
    if(a==='method'){stop();original=+(v==='hold');paint();return}
-   if(a==='reset')level=3;
+   if(a==='reset'){level=limit()-1;original=defaultMethod()}
    load();
   }
   function input(v,p,up){
@@ -310,14 +318,14 @@ window.createCompanions=function(tools,api){
     if(held!==null&&(v===held||(held==='pointer'&&v==='Mouse 1')))stop();
     return false;
    }
-   if((level!==4&&match(v,p,'Interact'))||(level===4&&match(v,p,'Pet','Animal Focus'))||isOK(v,p))start(v);
-   else if(v===(p?2:'R'))act('range');
+   if((!done()&&match(v,p,'Interact'))||(done()&&match(v,p,'Pet','Animal Focus'))||isOK(v,p))start(v);
+   else if(v===rangeInput(p))act('range');
    else if(isBack(v,p))stop();
    else if(v===(p?10:'T'))act('method',hold()?'tap':'hold');
    else{
     const d=direction(v,p);if(d<0)return false;
     if(d%2)act('echo',step(echo,actor,d===1?1:-1));
-    else act('growth',wrap(level-1+(d===0?1:-1),4)+1);
+    else act('growth',wrap(level-1+(d===0?1:-1),limit())+1);
    }
    return true;
   }
@@ -327,7 +335,7 @@ window.createCompanions=function(tools,api){
     after=Math.max(0,after-dt);
     if(!after){state='idle';paint()}
    }
-   if(!near||level===4)return;
+   if(!near||done())return;
    if(state==='feeding'){
     time+=dt;
     ui.style.setProperty('--fed',fraction());
@@ -335,7 +343,7 @@ window.createCompanions=function(tools,api){
    if(time>=5||presence>=60){level++;load(true)}
   }
   window.addEventListener('pointercancel',()=>{if(active===root&&held==='pointer')stop()});
-  return {enter:load,do:act,input,tick,paint,blur:stop,disconnect(){if(typeof held==='number')stop()}};
+  return {enter(){original=defaultMethod();load()},do:act,input,tick,paint,blur:stop,disconnect(){if(typeof held==='number')stop()}};
  }
  function status(root,ui){
   const actions=marks.statuses;
