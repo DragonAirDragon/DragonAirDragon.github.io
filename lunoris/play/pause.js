@@ -55,6 +55,12 @@ window.createPause = function(root,api,bar) {
   const mystery=`<svg viewBox="0 0 56 56" aria-hidden="true"><path fill="#ffeac1" d="M26 35C25 27 35 24 35 16Q35 7 28 7C22 7 20 11 22 15C24 22 13 22 14 15C15 7 22 4 29 4C38 4 43 9 43 16C43 26 29 26 29 35Q28 39 26 35Z"/><circle fill="#fff3d4" cx="27.5" cy="46" r="4.3"/></svg>`;
   const orb='<img src="ColleactableOrb.webp" alt="">';
   const metrics=[['Lucid Orbs',orb],['Echo Lights','<span class="pv-echo">'+orb+'</span>'],['Mysteries',mystery]];
+  // Both screens present the same categories and use the same artwork and type.
+  window.lunorisProgressRows=counts=>metrics.map(([label,art],i)=>{
+    const [have,total]=counts[i];
+    if(!total)return '';
+    return `<div aria-label="${label} ${have} / ${total}"><i>${art}</i><span>${label}</span><b>${have}<em> / ${total}</em></b></div>`;
+  }).join('');
   root.innerHTML=`<img class="pv-world" alt=""><div class="pv-scene">
     <div class="pv-shade"></div><div class="pv-haze"></div>${garden}
     <div class="pv-motes">${mist}</div>
@@ -63,7 +69,7 @@ window.createPause = function(root,api,bar) {
       <div class="pv-list">${actions.map(a=>`<button>${a}</button>`).join('')}</div>
       <section class="pv-progress" aria-label="Level progress">
         <div class="pv-moon" hidden aria-hidden="true"><canvas width="288" height="288"></canvas></div><h2></h2>
-        <div class="pv-metrics">${metrics.map(([n,art])=>`<div><i>${art}</i><span>${n}</span><b></b></div>`).join('')}</div>
+        <div class="pv-metrics"></div>
       </section>
       <div class="keyline pv-keys"></div>
     </div>
@@ -227,11 +233,7 @@ window.createPause = function(root,api,bar) {
     progressCard.hidden=!show;
     controls.hidden=!show;
     displayMoon();
-    $$('.pv-metrics b').forEach((el,i)=>{
-      const [have,total]=[[orbs,Math.max(24,orbs)],[2,5],[1,3]][i];
-      el.innerHTML=`${have}<em> / ${total}</em>`;
-      el.parentElement.setAttribute('aria-label',metrics[i][0]+' '+el.textContent);
-    });
+    $('.pv-metrics').innerHTML=window.lunorisProgressRows([[orbs,Math.max(24,orbs)],[2,5],[1,3]]);
   }
   return {
     enter(previous){

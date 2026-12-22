@@ -18,10 +18,10 @@
 .pv-mark img{display:block;width:100%;margin-bottom:.65cqw;filter:drop-shadow(0 0 .6cqw #e3c9f642)}
 .pv-mark span{font:400 1.52cqw var(--ui-font);letter-spacing:.13em}
 .pv-list{display:grid;top:31%}
-#pause .pv-list button,#pause .pv-confirm button{font:400 2.16cqw/4.55cqw var(--ui-font);letter-spacing:.16cqw;text-transform:uppercase;white-space:nowrap;transform-origin:left center;color:#e2dce4;transition:color .25s,transform .28s,text-shadow .3s;outline:none}
-#pause .pv-list button{width:100%;position:relative}
+:is(#pause,#exploration) .pv-list button,#pause .pv-confirm button{font:400 2.16cqw/4.55cqw var(--ui-font);letter-spacing:.16cqw;text-transform:uppercase;white-space:nowrap;transform-origin:left center;color:#e2dce4;transition:color .25s,transform .28s,text-shadow .3s;outline:none}
+:is(#pause,#exploration) .pv-list button{width:100%;position:relative}
 #pause .pv-list button:nth-child(5){margin-top:1.55cqw}
-#pause .pv-list button[aria-pressed=true],#pause .pv-confirm button[aria-pressed=true]{color:#fffce6;transform:scale(1.17);text-shadow:0 0 1.7cqw #e3a9ff,0 0 .45cqw #ffe3b86e}
+:is(#pause,#exploration) .pv-list button[aria-pressed=true],#pause .pv-confirm button[aria-pressed=true]{color:#fffce6;transform:scale(1.17);text-shadow:0 0 1.7cqw #e3a9ff,0 0 .45cqw #ffe3b86e}
 .pv-progress{position:absolute;text-align:center}
 /* Keep the title level with Resume and the counters clear of Centric, with or without the moon. */
 #pause[data-look="0"] .pv-progress{right:5.7%;top:32.35%;width:22.8%}
@@ -51,7 +51,7 @@
 .pv-echo:before{background:conic-gradient(#73bfff,#b48df6,#ff8cbf,#ffac69,#7ddcfe,#73bfff);animation:pv-prism 11s linear infinite;mix-blend-mode:multiply;z-index:1}
 .pv-echo:after{z-index:2;background:radial-gradient(circle at 30% 23%,#fff 0%,#ffffff9c 6%,transparent 21%),radial-gradient(circle at 51% 47%,#fff7 4%,transparent 41%,#3d1c6b3b 54%,#fff8 68%,transparent 70%);box-shadow:inset 0 0 0 .075cqw #e3f7ffdf,0 0 .26cqw #b1dbf587}
 @keyframes pv-prism{to{rotate:1turn}}
-#pause .pv-metrics div:last-child svg{width:69%;filter:drop-shadow(0 0 .42cqw #f7af746b)}
+.pv-metrics div:last-child svg{width:69%;filter:drop-shadow(0 0 .42cqw #f7af746b)}
 #pause .keyline{left:auto;right:5.3%;bottom:5%;gap:2.1cqw;font-size:1.49cqw}
 #pause .keyline button{padding:.32cqw;text-shadow:0 .08cqw .33cqw #000}
 #pause[data-look="1"] .pv-world{filter:hue-rotate(-48deg) saturate(.72) brightness(1.16)}

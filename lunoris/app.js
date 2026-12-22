@@ -161,7 +161,7 @@ window.addEventListener('keydown',e=>{
  const k=e.key;
  if(e.target.closest('#petTools select,#companionTools select')&&!['Escape','Tab'].includes(k))return;
  if(!$('#exitTitle').hidden){e.preventDefault();if(!e.repeat)unfreeze();return}
- if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools')&&(k==='Enter'||k===' '))return;
+ if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools,#exploreTools')&&(k==='Enter'||k===' '))return;
  if(e.target.closest('.hudPanel input')&&k!=='Escape')return;
  if(e.repeat&&['Enter','Escape',' '].includes(k))return e.preventDefault();
  if(!previewPad)usePad(false);
@@ -271,6 +271,7 @@ const unityMap={D004:'U067',E003:'U006',E001:'U009',E004:'U009',E007:'U009',E006
 Object.assign(unityMap,{W006:'U027','mm-toast':'U032',F025:'U060'});
 const prefabs={F030:'U013','focus-hope':'U013',F024:'U112',A137:'U112',A138:'U112','feed-hud':'U116','feed-hope':'U116','feed-joy':'U116','feed-stillness':'U116'};
 Object.assign(unityMap,prefabs);
+Object.assign(unityMap,{F010:'U026',F022:'U058',A169:'U138',A170:'U138',A171:'U138'});
 Object.assign(unityMap,{F020:'U019',F023:'U091',A123:'U038'});
 for(const id of ['unreal','unity'])$('#'+id).onclick=()=>{source=id;before(lastFrame)};
 function before(key){
@@ -436,6 +437,9 @@ function petScene(){
 const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:()=>detectedPad,petScene};
 const hudWorld=window.createHudWorld($('#hud'),$('.hudPanel'),shared);
 const views={
+ exploration:window.createExploration($('#exploration'),$('#exploreTools'),{...shared,focus:uiFocus,go:openView,loadScript,
+   binding:(pad,action)=>views.settings.bindingRaw(pad,action),
+   hud:()=>hudStudy.encounter()}),
  combat:window.createCombat($('#combat'),$('#combatTools'),{...shared,focus:uiFocus,loadScript,
    previewOrb:gain=>showOrbs(count+gain,gain),
    binding:(pad,action,group)=>views.settings.bindingRaw(pad,action,group),
