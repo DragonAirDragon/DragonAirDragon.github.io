@@ -25,6 +25,8 @@ window.createShowcases=function(tools,api){
   <path d="M53 19C94 20 101 29 119 11C128 2 136 3 141 5C124 2 124 23 104 24C91 25 77 19 53 19Z"/>
   <path d="M105 16C110 9 110 6 121 4C117 6 115 15 105 16M153 24C157 17 160 14 169 14C163 16 162 25 153 24M72 21C79 25 92 29 100 27C91 32 78 28 72 21"/>
  </svg>`;
+ window.lunorisDialogueLine=(speaker,text)=>`<span class="mm-name">${flourish}<b>${speaker}</b>${flourish}</span>
+    <span class="mm-words">${text}</span><i class="mm-next"></i>`;
  const ornament=`<span class="mm-divide" aria-hidden="true">${flourish}<i></i>${flourish}</span>`;
  const divider='<span class="mm-divide" aria-hidden="true"><i></i></span>';
  function makeFrame(id){
@@ -119,8 +121,7 @@ window.createShowcases=function(tools,api){
   function render(){
    const [speaker,text,angle,cap]=lines[Math.min(line,4)];
    const shot=root.dataset.look==='Ink'?['talkclean','over','two','over','talkclean'][Math.min(line,4)]:angle;
-   const subtitle=`<span class="mm-name">${flourish}<b>${speaker}</b>${flourish}</span>
-    <span class="mm-words">${text.replace('Matchi Matchi','<strong>Matchi Matchi</strong>')}</span><i class="mm-next"></i>`;
+   const subtitle=window.lunorisDialogueLine(speaker,text.replace('Matchi Matchi','<strong>Matchi Matchi</strong>'));
    if(done())stop();
    display(done()?'end':'dialogue',shot,'mm-'+cap,done()?'':`<button class="mm-dialogue" data-mm="next" data-speaker="${speaker}">${subtitle}</button>`,done()?'':speaker+'. '+text);
    tools.querySelectorAll('.mm-lines button').forEach((b,i)=>b.setAttribute('aria-pressed',String(line===i)));

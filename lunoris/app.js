@@ -161,7 +161,7 @@ window.addEventListener('keydown',e=>{
  const k=e.key;
  if(e.target.closest('#petTools select,#companionTools select')&&!['Escape','Tab'].includes(k))return;
  if(!$('#exitTitle').hidden){e.preventDefault();if(!e.repeat)unfreeze();return}
- if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools,#exploreTools')&&(k==='Enter'||k===' '))return;
+ if(e.target.closest('header,.meta,#pauseLooks,.hudPanel,#matchTools,#petTools,#companionTools,#combatTools,#exploreTools,#collectionTools')&&(k==='Enter'||k===' '))return;
  if(e.target.closest('.hudPanel input')&&k!=='Escape')return;
  if(e.repeat&&['Enter','Escape',' '].includes(k))return e.preventDefault();
  if(!previewPad)usePad(false);
@@ -437,6 +437,7 @@ function petScene(){
 const shared={before,padMode:()=>controller,assets,prompt:promptIcon,autoStyle:()=>detectedPad,petScene};
 const hudWorld=window.createHudWorld($('#hud'),$('.hudPanel'),shared);
 const views={
+ collections:window.createCollections($('#collections'),$('#collectionTools'),{...shared,focus:uiFocus,go:openView,loadScript}),
  exploration:window.createExploration($('#exploration'),$('#exploreTools'),{...shared,focus:uiFocus,go:openView,loadScript,
    binding:(pad,action)=>views.settings.bindingRaw(pad,action),
    hud:()=>hudStudy.encounter()}),
@@ -452,7 +453,7 @@ const views={
    pet:(animal,level,hub)=>{views.petting.select(animal,level,hub);openView('petting')}}),
  ...window.createShowcases($('#matchTools'),{...shared,loadScript,
    binding:(pad,group,action)=>views.settings.bindingRaw(pad,action,group)}),
- pause:window.createPause($('#pause'),{...shared,go:openView,progress:()=>({day,orbs:count,show:pauseProgress})},$('#pauseLooks')),
+ pause:window.createPause($('#pause'),{...shared,go:openView,photo:()=>{views.collections.select("photo");openView("collections")},progress:()=>({day,orbs:count,show:pauseProgress})},$('#pauseLooks')),
  gamemode:window.createGameMode($('#gamemode'),{...shared,back:()=>openView('menu'),start}),
  settings:window.createSettings($('#settings'),{...shared,back:()=>openView(settingsReturn),changed})
 };

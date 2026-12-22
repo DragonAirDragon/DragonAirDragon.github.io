@@ -130,7 +130,7 @@ window.createPause = function(root,api,bar) {
     const key=(a,b,t,op)=>`<button data-op="${op}">${api.prompt(a,b)} ${t}</button>`;
     $('.pv-keys').innerHTML=key('Enter',0,'Select','select')+key('Esc',1,'Resume','resume');
     if(photo) $('.pv-photo .keyline').innerHTML=key('−',6,'Out','out')+key('+',7,'In','in')+
-      key('F',2,filters[lens][0],'filter')+key('H',3,'Hide UI','hide')+key('Esc',1,'Back','resume');
+      key('F',2,filters[lens][0],'filter')+key('Enter',0,'Free camera','free')+key('H',3,'Hide UI','hide')+key('Esc',1,'Back','resume');
   }
   function frame(on){
     photo=on;hidden=false;drag=null;scene.hidden=on;shot.hidden=!on;
@@ -141,6 +141,7 @@ window.createPause = function(root,api,bar) {
     else {world.style.transform='';world.style.filter=''}
   }
   function photoAction(op){
+    if(op==='free'||op==='select')return api.photo();
     if(op==='resume')return frame(false);
     if(op==='filter')lens=(lens+1)%filters.length;
     if(op==='in'||op==='out')zoom=Math.max(1,Math.min(2.4,zoom+(op==='in' ? .15 : -.15)));
@@ -187,7 +188,7 @@ window.createPause = function(root,api,bar) {
   }
   function input(op) {
     if(!op)return false;
-    if(photo)photoAction(op==='select'?'hide':op);
+    if(photo)photoAction(op);
     else if(op==='select')act();
     else if(op==='resume')confirm>=0?dialog(-1):api.go('hud');
     else if(confirm>=0){if(['left','right','up','down'].includes(op))dialog(1-confirm)}
@@ -251,7 +252,7 @@ window.createPause = function(root,api,bar) {
       return input(op);
     },
     pad(i){
-      return input(({0:photo?'hide':'select',1:'resume',2:'filter',3:'hide',6:photo?'out':'left',7:photo?'in':'right',9:'resume',10:'moon',11:'sky',12:'up',13:'down',14:'left',15:'right'})[i]);
+      return input(({0:'select',1:'resume',2:'filter',3:'hide',6:photo?'out':'left',7:photo?'in':'right',9:'resume',10:'moon',11:'sky',12:'up',13:'down',14:'left',15:'right'})[i]);
     }
   };
 };
