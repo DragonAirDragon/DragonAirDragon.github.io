@@ -299,18 +299,17 @@ function mountDreamHUD(root, panel, focused){
     output.restore();
    }
    for(const [i,[x,y,angle]] of gems.entries()){
-    const fill=bounds(level*5-(4-i));
+    const fill=bounds(level*gems.length-i);
     const slope=(offset(x+1,time)-offset(x-1,time))/2;
     output.save();
     output.translate(x+pad,y+offset(x,time));
     output.rotate(angle*radians+Math.atan(slope));
-    // A dim facet holds the place of a spent segment. A partial segment drains
-    // left to right, so 80% reproduces the four lit facets in the Figma frame.
+    // Keep the remaining Clarity on the left, including inside a partial facet.
     if(fill>0&&fill<1){
      // Keep a soft edge in the glow, even between whole segments.
-     const edge=80+29-58*fill;
+     const edge=80-29+58*fill;
      const mask=partial.createLinearGradient(edge-6,0,edge+6,0);
-     mask.addColorStop(0,'rgba(0,0,0,.18)');mask.addColorStop(1,'#000');
+     mask.addColorStop(0,'#000');mask.addColorStop(1,'rgba(0,0,0,.18)');
      partial.globalCompositeOperation='copy';
      partial.drawImage(gem,0,0,160,144);
      partial.globalCompositeOperation='destination-in';
